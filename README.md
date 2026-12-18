@@ -181,8 +181,9 @@ G0 and G1, **Asha** prepares, **Ravi** checks and **Meera** approves at G2, and 
 `IPO_NOTE_LLM_MODE=groq`. Only the demo pack's public, synthetic facts are sent.
 
 **With Microsoft Excel and Word (Windows):** start the API without `--no-excel`. Before a version is sealed, Excel
-recalculates both workbooks and every formula cell is compared with the engine's value; a single disagreement fails
-the version. Word also writes PDFs, so a version has 11 files instead of 9. On 18 December 2026 this ran on the demo
+recalculates both workbooks and every cell the engine also
+calculated (355 in the demo working) is compared with the engine's value; a single disagreement fails
+the version. Word also writes PDFs, so a version has 11 files instead of 9 (12 instead of 10 when the AI checks run). On 18 December 2026 this ran on the demo
 pack with no disagreements and took about 20 seconds.
 
 **Tests:** `.venv/Scripts/python -m pytest` runs 840 tests (all passing on 19 December 2026). None calls a model: the Groq client is tested with a
