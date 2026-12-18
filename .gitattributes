@@ -1,0 +1,9 @@
+# Text is stored with LF line endings whatever the editor's platform; office files and PDFs are binary.
+* text=auto eol=lf
+*.xlsx binary
+*.xlsm binary
+*.docx binary
+*.pptx binary
+*.pdf binary
+*.png binary
+*.jpg binary

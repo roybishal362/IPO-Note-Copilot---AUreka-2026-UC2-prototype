@@ -1,0 +1,45 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Private data never lives in this repository (it stays in the private root outside the repo)
+data/
+private/
+runs/
+cache/
+logs/
+profiles/bank/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+build/
+dist/
+
+# Web app
+node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+
+# Documents: only generated demo-profile samples may be committed
+*.pdf
+*.xlsx
+*.xlsm
+*.xls
+*.docx
+*.doc
+*.pptx
+*.csv
+!samples/**
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

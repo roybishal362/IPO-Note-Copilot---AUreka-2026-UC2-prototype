@@ -1,0 +1,72 @@
+"""Groq's chat-completions endpoint (OpenAI-compatible), called only after the model gateway has approved the call.
+
+The API key comes from the environment (GROQ_API_KEY) and is sent only in the Authorization header. It is never
+logged, never put in an error message and never written to the trail. Errors say what failed, never what was sent.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import httpx
+
+URL = "https://api.groq.com/openai/v1/chat/completions"
+USER_AGENT = "ipo-note-copilot/0.1"
+
+
+class ProviderError(RuntimeError):
+    """The provider gave no usable answer. The message never carries the key, the prompt or the answer."""
+
+
+@dataclass(frozen=True)
+class Completion:
+    text: str
+    input_tokens: int
+    output_tokens: int
+    model_id: str
+
+
+class GroqClient:
+    def __init__(self, api_key: str, *, http: httpx.Client | None = None, timeout: float = 60.0) -> None:
+        if not api_key:
+            raise ValueError("GROQ_API_KEY is not set")
+        self._key = api_key
+        self._http = http or httpx.Client(timeout=timeout)
+
+    def __repr__(self) -> str:
+        return "GroqClient(key=<hidden>)"
+
+    def complete(self, *, model_id: str, system: str, user: str, max_tokens: int) -> Completion:
+        body = {
+            "model": model_id,
+            "temperature": 0,
+            "max_completion_tokens": max_tokens,
+            "reasoning_effort": "low",
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        }
+        headers = {"Authorization": f"Bearer {self._key}", "User-Agent": USER_AGENT}
+        try:
+            response = self._http.post(URL, json=body, headers=headers)
+        except httpx.HTTPError as exc:
+            raise ProviderError(f"Groq could not be reached ({type(exc).__name__})") from None
+        if response.status_code != 200:
+            kind = _error_type(response)
+            raise ProviderError(f"Groq answered HTTP {response.status_code}" + (f" ({kind})" if kind else ""))
+        try:
+            data = response.json()
+            text = data["choices"][0]["message"]["content"] or ""
+            usage = data.get("usage") or {}
+            return Completion(text=str(text).strip(), input_tokens=int(usage.get("prompt_tokens", 0)),
+                              output_tokens=int(usage.get("completion_tokens", 0)),
+                              model_id=str(data.get("model") or model_id))
+        except (ValueError, KeyError, IndexError, TypeError):
+            raise ProviderError("Groq's answer was not in the expected shape") from None
+
+
+def _error_type(response: httpx.Response) -> str | None:
+    try:
+        error = response.json().get("error") or {}
+    except ValueError:
+        return None
+    value = error.get("type") or error.get("code") if isinstance(error, dict) else None
+    return str(value)[:60] if value else None

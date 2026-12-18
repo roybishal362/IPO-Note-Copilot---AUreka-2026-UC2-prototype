@@ -1,0 +1,7 @@
+#!/bin/sh
+# Blocks the push if any commit, file version or commit message holds private values or secrets.
+repo="$(git rev-parse --show-toplevel)"
+py="$repo/.venv/Scripts/python.exe"
+[ -x "$py" ] || py="$repo/.venv/bin/python"
+[ -x "$py" ] || py="python"
+exec "$py" -m ipo_note leakcheck --scope all --require-canaries

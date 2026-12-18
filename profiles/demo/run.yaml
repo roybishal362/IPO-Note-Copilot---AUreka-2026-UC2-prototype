@@ -1,0 +1,62 @@
+# Demo profile run settings. Public-safe: no bank values, no account identifiers.
+profile: demo
+
+llm:
+  # Standing setting: this profile may use a model. Nothing is called unless the environment also says so:
+  # IPO_NOTE_LLM_MODE defaults to off (the kill switch) and picks the provider (groq for this public demo).
+  mode: groq
+  provider: groq
+  region: ap-south-1
+  # Only the narrator is configured: it drafts the note's "In brief" line from public facts, figures checked.
+  # The other roles stay empty; the bank's production path is Amazon Bedrock in its own account.
+  # Every role may see public documents only. Internal, restricted and licensed content never reaches a model.
+  roles:
+    field_agent:
+      model_id: null
+      allowed_classes: [public]
+      max_tokens: 1024
+      max_calls_per_run: 40
+      max_tool_calls_per_field: 8
+      max_retries_per_field: 2
+    vision_reader:
+      model_id: null
+      allowed_classes: [public]
+      max_tokens: 1500
+      max_calls_per_run: 16
+    vision_verifier:
+      model_id: null
+      allowed_classes: [public]
+      max_tokens: 800
+      max_calls_per_run: 16
+    anchor_classifier:
+      model_id: null
+      allowed_classes: [public]
+      max_tokens: 600
+      max_calls_per_run: 4
+    narrator:
+      model_id: openai/gpt-oss-120b
+      allowed_classes: [public]
+      max_tokens: 1500
+      max_calls_per_run: 4
+
+budget:
+  max_calls_per_run: 90
+  max_input_tokens_per_run: 600000
+  max_output_tokens_per_run: 60000
+  daily_usd_cap: 4.00
+  hard_stop_usd: 15.00
+  # A model without a price entry is refused, because its spend could not be metered.
+  prices:
+    openai/gpt-oss-120b:
+      input_per_million_usd: 0.00
+      output_per_million_usd: 0.00
+      source: "Groq free plan: no charge while the account stays on it; enter the paid price before upgrading"
+
+cache_model_responses: true
+staleness_days_market_inputs: 1
+staleness_days_bank_params: 95
+
+tracing:
+  langsmith: false
+  hide_inputs: true
+  hide_outputs: true

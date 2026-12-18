@@ -1,0 +1,22 @@
+# Demo personas: synthetic people, one desk. In the demo a persona signs in by name (the sign-in screen says so).
+# The bank profile reads its own list from the private root, where every user must have a password hash
+# (`ipo-note users add <user id> --name ... --roles ...`); in a deployment the bank's single sign-on replaces both.
+users:
+  - user_id: asha
+    name: Asha Menon (Treasury analyst, synthetic)
+    roles: [reviewer, preparer]
+  - user_id: ben
+    name: Ben Thomas (Treasury analyst, synthetic)
+    roles: [reviewer]
+  - user_id: ravi
+    name: Ravi Iyer (Investment checker, synthetic)
+    roles: [checker]
+  - user_id: meera
+    name: Meera Shah (Head of Treasury, synthetic)
+    roles: [approver]
+  - user_id: omar
+    name: Omar Khan (Operations, synthetic)
+    roles: [operator]
+  - user_id: zoe
+    name: Zoe Lal (Internal audit, synthetic)
+    roles: [auditor]

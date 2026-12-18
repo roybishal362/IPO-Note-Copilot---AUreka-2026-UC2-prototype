@@ -1,0 +1,165 @@
+# Field catalogue (generic, not issuer-specific). A profile may override it with its own fields.yaml.
+# critical: the run cannot reach the approval gate while the field is missing or in conflict.
+# source_docs: where code looks first, in order. Anything code cannot find goes to the field agent
+# (public documents only) or to the reviewer.
+fields:
+  # ----------------------------------------------------------------------------------- issue terms
+  - {id: issue.symbol, name: Exchange symbol, type: text, source_docs: [nse_issue_information, nse_post_anchor_parameters], mandatory: true}
+  - {id: issue.board, name: Board (mainboard or SME), type: text, source_docs: [nse_post_anchor_parameters, rhp], mandatory: true, critical: true}
+  - {id: issue.type, name: Issue type, type: text, source_docs: [nse_issue_information]}
+  - {id: issue.open_date, name: Bid opening date, type: date, source_docs: [nse_issue_information, price_band_advertisement, rhp], mandatory: true}
+  - {id: issue.close_date, name: Bid closing date, type: date, source_docs: [nse_issue_information, price_band_advertisement, rhp], mandatory: true}
+  - {id: issue.qib_nib_close_date, name: QIB and NIB closing date, type: date, source_docs: [nse_post_anchor_parameters]}
+  - {id: issue.qib_nib_close_time, name: QIB and NIB closing time, type: text, source_docs: [nse_post_anchor_parameters]}
+  - {id: issue.price_band_low, name: Price band floor, type: decimal, unit_kind: per_share, source_docs: [price_band_advertisement, nse_issue_information], mandatory: true, critical: true}
+  - {id: issue.price_band_high, name: Price band cap, type: decimal, unit_kind: per_share, source_docs: [price_band_advertisement, nse_issue_information], mandatory: true, critical: true}
+  - {id: issue.employee_discount, name: Employee discount, type: decimal, unit_kind: per_share, source_docs: [nse_issue_information, price_band_advertisement]}
+  - {id: issue.face_value, name: Face value per share, type: decimal, unit_kind: per_share, source_docs: [nse_issue_information, rhp], mandatory: true, critical: true}
+  - {id: issue.tick_size, name: Tick size, type: decimal, unit_kind: per_share, source_docs: [nse_issue_information]}
+  - {id: issue.lot_size, name: Bid lot (shares), type: integer, unit_kind: shares, source_docs: [nse_issue_information, price_band_advertisement], mandatory: true, critical: true}
+  - {id: issue.min_order_shares, name: Minimum order (shares), type: integer, unit_kind: shares, source_docs: [nse_issue_information]}
+  - {id: issue.fresh_issue_shares, name: Fresh issue (shares), type: integer, unit_kind: shares, source_docs: [nse_issue_information, rhp], mandatory: true, critical: true}
+  - {id: issue.ofs_shares, name: Offer for sale (shares), type: integer, unit_kind: shares, source_docs: [nse_issue_information, rhp], mandatory: true, critical: true}
+  - {id: issue.employee_reservation_shares, name: Employee reservation (shares), type: integer, unit_kind: shares, source_docs: [nse_issue_information, rhp], mandatory: true}
+  - {id: issue.anchor_portion_shares, name: Anchor portion (shares), type: integer, unit_kind: shares, source_docs: [nse_issue_information, anchor_allocation_letter]}
+  - {id: issue.max_bid_qty_qib, name: Maximum bid quantity for QIBs, type: integer, unit_kind: shares, source_docs: [nse_issue_information, nse_post_anchor_parameters], mandatory: true, critical: true}
+  - {id: issue.max_bid_value_qib, name: Maximum bid value for QIBs, type: decimal, unit_kind: money, source_docs: [nse_post_anchor_parameters]}
+  - {id: issue.max_bid_qty_nib, name: Maximum bid quantity for NIBs, type: integer, unit_kind: shares, source_docs: [nse_issue_information, nse_post_anchor_parameters]}
+  - {id: issue.max_bid_value_nib, name: Maximum bid value for NIBs, type: decimal, unit_kind: money, source_docs: [nse_post_anchor_parameters]}
+  - {id: issue.max_retail_amount, name: Maximum retail application, type: decimal, unit_kind: money, source_docs: [nse_issue_information]}
+  - {id: issue.max_employee_amount, name: Maximum employee application, type: decimal, unit_kind: money, source_docs: [nse_issue_information]}
+  - {id: issue.brlms, name: Book running lead managers, type: text, source_docs: [nse_issue_information, rhp], mandatory: true}
+  - {id: issue.sponsor_banks, name: Sponsor banks, type: text, source_docs: [nse_issue_information]}
+  - {id: issue.registrar, name: Registrar to the issue, type: text, source_docs: [nse_issue_information, rhp]}
+  - {id: rule.qib_nib_bids_irrevocable, name: QIB and NIB bids cannot be withdrawn or lowered, type: bool, source_docs: [nse_post_anchor_parameters, rhp], mandatory: true}
+
+  # ------------------------------------------------------------------- category split (post-anchor)
+  - {id: category.qib_net_shares, name: QIB portion net of anchor (shares), type: integer, unit_kind: shares, source_docs: [nse_post_anchor_parameters], mandatory: true, critical: true}
+  - {id: category.anchor_shares, name: Anchor allocation (shares), type: integer, unit_kind: shares, source_docs: [nse_post_anchor_parameters, anchor_allocation_letter], mandatory: true, critical: true}
+  - {id: category.nib_total_shares, name: NIB portion (shares), type: integer, unit_kind: shares, source_docs: [nse_post_anchor_parameters], mandatory: true}
+  - {id: category.nib_big_shares, name: NIB above Rs 10 lakh (shares), type: integer, unit_kind: shares, source_docs: [nse_post_anchor_parameters]}
+  - {id: category.nib_small_shares, name: NIB up to Rs 10 lakh (shares), type: integer, unit_kind: shares, source_docs: [nse_post_anchor_parameters]}
+  - {id: category.retail_shares, name: Retail portion (shares), type: integer, unit_kind: shares, source_docs: [nse_post_anchor_parameters], mandatory: true}
+  - {id: category.employee_shares, name: Employee portion (shares), type: integer, unit_kind: shares, source_docs: [nse_post_anchor_parameters]}
+  - {id: category.net_offer_shares, name: Net offer (shares), type: integer, unit_kind: shares, source_docs: [nse_post_anchor_parameters], mandatory: true}
+  - {id: category.basis_price, name: Price used for the category split, type: decimal, unit_kind: per_share, source_docs: [nse_post_anchor_parameters]}
+
+  # ------------------------------------------------------------------------------ anchor allocation
+  - {id: anchor.letter_date, name: Anchor letter date, type: date, source_docs: [anchor_allocation_letter]}
+  - {id: anchor.allocation_date, name: Anchor allocation date, type: date, source_docs: [anchor_allocation_letter], mandatory: true}
+  - {id: anchor.total_shares, name: Shares allocated to anchors, type: integer, unit_kind: shares, source_docs: [anchor_allocation_letter], mandatory: true, critical: true}
+  - {id: anchor.price, name: Anchor allocation price, type: decimal, unit_kind: per_share, source_docs: [anchor_allocation_letter], mandatory: true}
+  - {id: anchor.share_premium, name: Anchor share premium, type: decimal, unit_kind: per_share, source_docs: [anchor_allocation_letter]}
+  - {id: anchor.mf_shares, name: Shares allocated to mutual funds, type: integer, unit_kind: shares, source_docs: [anchor_allocation_letter]}
+  - {id: anchor.mf_pct, name: Mutual fund share of the anchor book, type: decimal, unit_kind: percent, source_docs: [anchor_allocation_letter]}
+  - {id: anchor.mf_count, name: Mutual funds (count), type: integer, unit_kind: count, source_docs: [anchor_allocation_letter]}
+  - {id: anchor.mf_schemes, name: Mutual fund schemes (count), type: integer, unit_kind: count, source_docs: [anchor_allocation_letter]}
+  - {id: anchor.insurance_shares, name: Shares allocated to insurers, type: integer, unit_kind: shares, source_docs: [anchor_allocation_letter]}
+  - {id: anchor.insurance_pct, name: Insurer share of the anchor book, type: decimal, unit_kind: percent, source_docs: [anchor_allocation_letter]}
+  - {id: anchor.insurance_count, name: Insurers (count), type: integer, unit_kind: count, source_docs: [anchor_allocation_letter]}
+  - {id: anchor.insurance_schemes, name: Insurance schemes (count), type: integer, unit_kind: count, source_docs: [anchor_allocation_letter]}
+  - {id: anchor.allocation_rows, name: Anchor allocation table, type: table, source_docs: [anchor_allocation_letter], mandatory: true}
+  - {id: anchor.rhp_date_referenced, name: RHP date quoted in the anchor letter, type: date, source_docs: [anchor_allocation_letter]}
+  - {id: anchor.ad_date_referenced, name: Price band ad date quoted in the anchor letter, type: date, source_docs: [anchor_allocation_letter]}
+  - {id: anchor.ad_published_referenced, name: Price band ad publication date quoted in the anchor letter, type: date, source_docs: [anchor_allocation_letter]}
+
+  # ---------------------------------------------------------------------------------- offer document
+  # Identity, listing and eligibility (cover pages, General Information, Other Regulatory and Statutory Disclosures)
+  - {id: rhp.date, name: RHP date, type: date, source_docs: [rhp], mandatory: true}
+  - {id: rhp.company_name, name: Issuer name, type: text, source_docs: [rhp, nse_issue_information], mandatory: true, critical: true}
+  - {id: rhp.cin, name: Corporate identity number, type: text, source_docs: [rhp], mandatory: true}
+  - {id: rhp.original_name, name: Name at incorporation, type: text, expected_section: History and Certain Corporate Matters, source_docs: [rhp]}
+  - {id: rhp.incorporation_date, name: Date of incorporation, type: date, expected_section: History and Certain Corporate Matters, synonyms: [incorporated on, originally incorporated], source_docs: [rhp], mandatory: true, critical: true}
+  - {id: rhp.listing_exchanges, name: Proposed listing, type: text, source_docs: [rhp], mandatory: true}
+  - {id: rhp.designated_exchange, name: Designated stock exchange, type: text, source_docs: [rhp]}
+  - {id: rhp.in_principle_approval_date, name: In-principle listing approval, type: date, expected_section: Other Regulatory and Statutory Disclosures, source_docs: [rhp], mandatory: true}
+  - {id: rhp.eligibility_regulation, name: ICDR eligibility route, type: text, source_docs: [rhp], mandatory: true}
+  - {id: rhp.wilful_defaulter, name: Declared a wilful defaulter or fraudulent borrower, type: bool, expected_section: Other Regulatory and Statutory Disclosures, source_docs: [rhp], mandatory: true}
+  - {id: rhp.debarred, name: Debarred from the capital markets, type: bool, expected_section: Other Regulatory and Statutory Disclosures, source_docs: [rhp], mandatory: true}
+  - {id: rhp.fugitive_offender, name: Promoter or director declared a fugitive economic offender, type: bool, expected_section: Other Regulatory and Statutory Disclosures, source_docs: [rhp], mandatory: true}
+  # The offer (The Offer, Objects of the Offer, Offer Structure)
+  - {id: rhp.fresh_issue_shares, name: "Fresh issue (shares), per the offer document", type: integer, unit_kind: shares, expected_section: The Offer, source_docs: [rhp], mandatory: true}
+  - {id: rhp.fresh_issue_amount, name: "Fresh issue (amount), per the offer document", type: decimal, unit_kind: money, expected_section: The Offer, source_docs: [rhp]}
+  - {id: rhp.ofs_shares, name: "Offer for sale (shares), per the offer document", type: integer, unit_kind: shares, expected_section: The Offer, source_docs: [rhp], mandatory: true}
+  - {id: rhp.employee_reservation_shares, name: "Employee reservation (shares), per the offer document", type: integer, unit_kind: shares, expected_section: The Offer, source_docs: [rhp]}
+  - {id: rhp.pre_issue_shares, name: Shares outstanding before the issue, type: integer, unit_kind: shares, expected_section: The Offer, source_docs: [rhp], mandatory: true, critical: true}
+  - {id: rhp.post_issue_shares, name: Shares outstanding after the issue, type: integer, unit_kind: shares, expected_section: The Offer, source_docs: [rhp]}
+  - {id: rhp.offer_proceeds_to_company, name: Whether the company receives offer proceeds, type: bool, expected_section: Objects of the Offer, source_docs: [rhp], mandatory: true}
+  - {id: rhp.objects, name: Objects of the offer, type: text, expected_section: Objects of the Offer, source_docs: [rhp], mandatory: true}
+  - {id: rhp.anchor_lock_in, name: Anchor lock-in terms, type: text, expected_section: Capital Structure, source_docs: [rhp]}
+  # Promoters and shareholding (Capital Structure, Our Promoters, Authority for the Offer)
+  - {id: rhp.promoters, name: Promoters, type: text, expected_section: Our Promoters and Promoter Group, source_docs: [rhp], mandatory: true}
+  - {id: rhp.promoter_group_pre_shares, name: Promoter and promoter group shares before the offer, type: integer, unit_kind: shares, expected_section: Capital Structure, source_docs: [rhp], mandatory: true}
+  - {id: rhp.promoter_pre_issue_pct, name: Promoter and promoter group holding before the offer, type: decimal, unit_kind: percent, expected_section: Capital Structure, source_docs: [rhp], mandatory: true}
+  - {id: rhp.promoter_post_issue_pct, name: Promoter and promoter group holding after the offer, type: decimal, unit_kind: percent, expected_section: Capital Structure, source_docs: [rhp]}
+  - {id: rhp.promoter_group_ofs_shares, name: Shares offered by promoters and the promoter group, type: integer, unit_kind: shares, expected_section: Other Regulatory and Statutory Disclosures, source_docs: [rhp], mandatory: true}
+  - {id: rhp.selling_shareholders, name: Selling shareholders, type: table, expected_section: Other Regulatory and Statutory Disclosures, source_docs: [rhp], mandatory: true}
+  # Financial statements and KPIs (Summary Financial Information, Basis for Offer Price)
+  - {id: rhp.revenue, name: Revenue from operations, type: decimal, unit_kind: money, period: fiscal_year, expected_section: Summary Financial Information, synonyms: [revenue from operations], source_docs: [rhp], mandatory: true, critical: true}
+  - {id: rhp.total_income, name: Total income, type: decimal, unit_kind: money, period: fiscal_year, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.pat, name: Restated profit after tax, type: decimal, unit_kind: money, period: fiscal_year, expected_section: Summary Financial Information, synonyms: [restated profit for the year, profit after tax], source_docs: [rhp], mandatory: true, critical: true}
+  - {id: rhp.net_worth, name: Net worth (total equity), type: decimal, unit_kind: money, period: as_of, expected_section: Summary Financial Information, synonyms: [total equity, net worth], source_docs: [rhp], mandatory: true, critical: true}
+  - {id: rhp.equity_share_capital, name: Equity share capital, type: decimal, unit_kind: money, period: as_of, expected_section: Summary Financial Information, source_docs: [rhp], mandatory: true}
+  - {id: rhp.ebitda, name: EBITDA, type: decimal, unit_kind: money, period: fiscal_year, expected_section: Basis for Offer Price, source_docs: [rhp]}
+  - {id: rhp.total_assets, name: Total assets, type: decimal, unit_kind: money, period: as_of, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.total_liabilities, name: Total liabilities, type: decimal, unit_kind: money, period: as_of, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.borrowings_long_term, name: Long-term borrowings, type: decimal, unit_kind: money, period: as_of, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.borrowings_short_term, name: Short-term borrowings, type: decimal, unit_kind: money, period: as_of, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.lease_liabilities_long_term, name: Long-term lease liabilities, type: decimal, unit_kind: money, period: as_of, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.lease_liabilities_short_term, name: Short-term lease liabilities, type: decimal, unit_kind: money, period: as_of, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.cash_and_bank, name: Cash and bank balances, type: decimal, unit_kind: money, period: as_of, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.other_bank_balances, name: Other bank balances, type: decimal, unit_kind: money, period: as_of, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.inventories, name: Inventories, type: decimal, unit_kind: money, period: as_of, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.trade_receivables, name: Trade receivables, type: decimal, unit_kind: money, period: as_of, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.other_income, name: Other income, type: decimal, unit_kind: money, period: fiscal_year, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.finance_costs, name: Finance costs, type: decimal, unit_kind: money, period: fiscal_year, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.depreciation, name: Depreciation and amortisation, type: decimal, unit_kind: money, period: fiscal_year, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.pbt, name: Restated profit before tax, type: decimal, unit_kind: money, period: fiscal_year, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.cfo, name: Net cash from operating activities, type: decimal, unit_kind: money, period: fiscal_year, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.cfi, name: Net cash from investing activities, type: decimal, unit_kind: money, period: fiscal_year, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.cff, name: Net cash from financing activities, type: decimal, unit_kind: money, period: fiscal_year, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.net_change_in_cash, name: Net change in cash and cash equivalents, type: decimal, unit_kind: money, period: fiscal_year, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.cash_opening, name: Cash and cash equivalents at the beginning of the period, type: decimal, unit_kind: money, period: fiscal_year, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.cash_closing, name: Cash and cash equivalents at the end of the period, type: decimal, unit_kind: money, period: fiscal_year, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.contingent_liabilities, name: Contingent liabilities not provided for (total), type: decimal, unit_kind: money, period: as_of, expected_section: Summary Financial Information, source_docs: [rhp]}
+  - {id: rhp.ebitda_margin, name: EBITDA margin, type: decimal, unit_kind: percent, period: fiscal_year, expected_section: Basis for Offer Price, source_docs: [rhp]}
+  - {id: rhp.pat_margin, name: PAT margin, type: decimal, unit_kind: percent, period: fiscal_year, expected_section: Basis for Offer Price, source_docs: [rhp]}
+  - {id: rhp.gross_margin, name: Gross profit margin, type: decimal, unit_kind: percent, period: fiscal_year, expected_section: Basis for Offer Price, source_docs: [rhp]}
+  - {id: rhp.revenue_growth, name: Revenue growth, type: decimal, unit_kind: percent, period: fiscal_year, expected_section: Basis for Offer Price, source_docs: [rhp]}
+  - {id: rhp.roce, name: Return on capital employed, type: decimal, unit_kind: percent, period: fiscal_year, expected_section: Basis for Offer Price, source_docs: [rhp]}
+  - {id: rhp.roe, name: Return on equity, type: decimal, unit_kind: percent, period: fiscal_year, expected_section: Basis for Offer Price, source_docs: [rhp]}
+  - {id: rhp.order_book, name: Order book, type: decimal, unit_kind: money, period: as_of, expected_section: Basis for Offer Price, source_docs: [rhp]}
+  # Valuation (Basis for Offer Price)
+  - {id: rhp.face_value, name: "Face value per share, per the offer document", type: decimal, unit_kind: per_share, expected_section: Basis for Offer Price, source_docs: [rhp], mandatory: true}
+  - {id: rhp.eps_basic, name: Basic EPS, type: decimal, unit_kind: per_share, period: fiscal_year, expected_section: Basis for Offer Price, source_docs: [rhp], mandatory: true}
+  - {id: rhp.eps_diluted, name: Diluted EPS, type: decimal, unit_kind: per_share, period: fiscal_year, expected_section: Basis for Offer Price, source_docs: [rhp], mandatory: true, critical: true}
+  - {id: rhp.ronw, name: Return on net worth, type: decimal, unit_kind: percent, period: fiscal_year, expected_section: Basis for Offer Price, source_docs: [rhp]}
+  - {id: rhp.nav_per_share, name: Net asset value per share, type: decimal, unit_kind: per_share, period: as_of, expected_section: Basis for Offer Price, source_docs: [rhp], mandatory: true}
+  - {id: rhp.industry_pe_highest, name: Industry P/E (highest), type: decimal, unit_kind: multiple, expected_section: Basis for Offer Price, source_docs: [rhp]}
+  - {id: rhp.industry_pe_lowest, name: Industry P/E (lowest), type: decimal, unit_kind: multiple, expected_section: Basis for Offer Price, source_docs: [rhp]}
+  - {id: rhp.industry_pe_average, name: Industry P/E (average), type: decimal, unit_kind: multiple, expected_section: Basis for Offer Price, source_docs: [rhp], mandatory: true}
+  - {id: rhp.peers, name: Comparison with listed industry peers, type: table, expected_section: Basis for Offer Price, source_docs: [rhp], mandatory: true}
+  - {id: rhp.peers_price_date, name: Date of peer closing prices, type: date, expected_section: Basis for Offer Price, source_docs: [rhp]}
+  # Governance and legal (Our Management, Outstanding Litigation)
+  - {id: rhp.directors, name: Board of directors, type: table, expected_section: Our Management, source_docs: [rhp], mandatory: true}
+  - {id: rhp.board_size, name: Number of directors, type: integer, unit_kind: count, expected_section: Our Management, source_docs: [rhp]}
+  - {id: rhp.litigation, name: Outstanding litigation by party and type, type: table, expected_section: Outstanding Litigation and Material Developments, source_docs: [rhp], mandatory: true}
+  - {id: rhp.litigation_summary, name: Outstanding litigation summary, type: text, expected_section: Outstanding Litigation and Material Developments, source_docs: [rhp], mandatory: true}
+  # Narrative: the issuer's own words, quoted with the page; one record per paragraph or item, keyed by its number
+  - {id: rhp.business_overview, name: Business overview, type: table, expected_section: Our Business, source_docs: [rhp], mandatory: true}
+  - {id: rhp.strengths, name: Strengths the issuer claims, type: table, expected_section: Our Business, source_docs: [rhp]}
+  - {id: rhp.strategies, name: Strategies the issuer states, type: table, expected_section: Our Business, source_docs: [rhp]}
+  - {id: rhp.risk_factors, name: "Risk factors (the first ten, in the issuer's order)", type: table, expected_section: Risk Factors, source_docs: [rhp], mandatory: true}
+  - {id: rhp.industry_outlook, name: Industry outlook for the Indian market, type: table, expected_section: Industry Overview, source_docs: [rhp]}
+  - {id: rhp.industry_report, name: Industry report the offer document relies on, type: text, expected_section: Industry Overview, source_docs: [rhp]}
+
+  # ------------------------------------------------------------------------------------------ rating
+  # one record per rating agency: the row label is the agency ('rating.long_term_bank_facilities#CRISIL')
+  - {id: rating.agency, name: Rating agency, type: text, source_docs: [rating_rationale], build_class: licensed, mandatory: true}
+  - {id: rating.long_term_bank_facilities, name: Long-term rating of the bank facilities, type: text, source_docs: [rating_rationale], build_class: licensed, mandatory: true}
+  - {id: rating.short_term_bank_facilities, name: Short-term rating of the bank facilities, type: text, source_docs: [rating_rationale], build_class: licensed}
+  - {id: rating.issuer, name: Issuer rating, type: text, source_docs: [rating_rationale], build_class: licensed}
+  - {id: rating.outlook_section, name: Outlook stated in the rationale, type: text, source_docs: [rating_rationale], build_class: licensed}
+  - {id: rating.company, name: Company named in the rating rationale, type: text, source_docs: [rating_rationale], build_class: licensed, mandatory: true}
+  - {id: rating.facilities_amount, name: Bank facilities rated (amount), type: decimal, unit_kind: money, source_docs: [rating_rationale], build_class: licensed}
+  - {id: rating.date, name: Rating date, type: date, source_docs: [rating_rationale], build_class: licensed, mandatory: true}

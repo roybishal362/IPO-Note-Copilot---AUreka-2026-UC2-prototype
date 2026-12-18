@@ -1,0 +1,67 @@
+# Reference map for the DEMO template (synthetic): where the demo bank's own working, note and exposure deck state
+# each value the product computes. A bank writes one map per template at onboarding; every run checks the row labels
+# below and reports "template changed" instead of comparing a cell that has moved.
+#
+# ours:  a metric id (default) | fact:<key>[@latest_fy|@prev_fy|@latest] | bank:<path> | policy:<TEST>.<param>
+# scale: how the reference prints the value relative to the product's unit (unit, crore, lakh, million, fraction)
+version: 1
+template: "Demo bank IPO working (Summary sheet) and investment note, synthetic layout"
+cross_documents: true
+
+working:
+  sheets: ["Summary sheet"]
+  tolerance: 0.000001        # working cells hold full precision (reference units)
+  immaterial: 0.01           # reference units: 0.01 crore, 0.01 percentage point
+  integrity: true
+  items:
+    - {id: W.issue_size, label: "Issue size at the upper band", at: "Summary sheet!B3", row_label: "issue size", ours: issue.size@cap, scale: crore}
+    - {id: W.fresh, label: "Fresh issue", at: "Summary sheet!B4", row_label: "fresh issue", ours: issue.fresh_amount@cap, scale: crore}
+    - {id: W.ofs, label: "Offer for sale", at: "Summary sheet!B5", row_label: "offer for sale", ours: issue.ofs_amount@cap, scale: crore}
+    - {id: W.size_check, label: "Fresh issue and offer for sale together", at: "Summary sheet!B6", row_label: "fresh issue \\+ offer", ours: issue.size@cap, scale: crore}
+    - {id: W.anchor, label: "Anchor portion", at: "Summary sheet!B7", row_label: "anchor portion", ours: issue.category_amount.anchor@cap, scale: crore}
+    - {id: W.application, label: "Application (shares)", at: "Summary sheet!B8", row_label: "application", ours: "allotment.application_shares#standard", whole_lots: true}
+    - {id: W.free_float, label: "Free float", at: "Summary sheet!B9", row_label: "free float", ours: "holding.free_float_tradable@cap#standard", also: ["holding.free_float#template"], scale: fraction}
+    - {id: W.allotment_25x, label: "Expected allotment at 25x", at: "Summary sheet!B10", row_label: "25x", ours: "allotment.amount@25x#standard", scale: crore}
+    - {id: W.anchor_actual, label: "Anchor allocation received", at: "Summary sheet!B17", row_label: "anchor allocation", ours: issue.category_amount.anchor@cap, scale: crore}
+    - {id: W.gmp, label: "Grey-market premium", at: "Summary sheet!B16", row_label: "grey.market", ours: issue.size@cap}
+    - {type: policy_quote, id: W.policy_profit, label: "Profitability rule as quoted in the working", at: "Summary sheet!B15", test: MB-PROFIT, param: years}
+
+note:
+  tolerance: 0.01            # the note prints two decimals
+  immaterial: 0.01
+  items:
+    - type: text
+      id: N.issue
+      label: "Executive summary: present issue"
+      table: {header: ["^Issuer$"]}
+      row: "Present issue"
+      column: 1
+      pattern: "Total issue size:\\s*Rs\\.?\\s*(?P<size>[\\d,.]+)\\s*Crs"
+      values:
+        - {group: size, ours: issue.size@cap, scale: crore}
+    - type: text
+      id: N.upper_band
+      label: "Valuation: issue size at the upper band"
+      pattern: "upper band the issue size is\\s*Rs\\.?\\s*(?P<size>[\\d,.]+)\\s*crore"
+      values:
+        - {group: size, ours: issue.size@cap, scale: crore}
+    - type: rows_by_name
+      id: N.peers
+      label: "Peer comparison"
+      table: {header: ["^Company$", "EPS"]}
+      columns:
+        - {header: "EPS", ours: "fact:rhp.peers.eps_diluted"}
+        - {header: "RoNW", ours: "fact:rhp.peers.ronw"}
+    - type: directors
+      id: N.directors
+      label: "Directors"
+      table: {header: ["^Name$", "^Designation$"]}
+
+deck:
+  items:
+    - type: deck_ratio
+      id: D.cme_share
+      label: "Capital-market exposure as a share of net worth"
+      percent: "(?P<pct>\\d+\\.\\d+)%\\s*of\\s*net\\s*worth"
+      amount: "Exposure\\s+as\\s+on\\s+(?P<date>[A-Za-z]+\\s+\\d{1,2},?\\s+\\d{4})\\D{0,12}?(?P<amount>[\\d,]+\\.\\d+)\\s*Crore"
+      scale: crore

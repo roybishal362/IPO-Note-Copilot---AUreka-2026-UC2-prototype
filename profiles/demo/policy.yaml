@@ -1,0 +1,287 @@
+# SYNTHETIC investment policy for the public demo. Same structure as the bank profile, invented thresholds.
+# Statutory and regulatory percentages (SEBI takeover code, Banking Regulation Act s.19(2), capital-market
+# exposure ceilings, borrower limits) are public law and keep their legal values.
+policy:
+  name: Demo investment policy (synthetic thresholds)
+  synthetic: true
+  version: DEMO-2026.1
+  effective_date: 2026-04-01
+  source_sha256: null
+  transcribed_by: Demo profile
+  transcribed_on: 2026-12-15
+  not_specified:
+    - Annual limit on total IPO applications
+
+limits:
+  - id: L-INT-SINGLE
+    name: Internal limit for a single IPO
+    category: internal
+    base: net_worth
+    pct: 8
+    measure: single_issue_application
+    applies_to: [mainboard]
+    clause: Investment in any single IPO shall not exceed 8% of the bank's net worth.
+    section: "4.2 Equity IPOs (synthetic demo policy)"
+  - id: L-INT-TOTAL
+    name: Internal limit for all equity IPO investments
+    category: internal
+    base: net_worth
+    pct: 12
+    measure: mainboard_ipo_total
+    applies_to: [mainboard]
+    clause: Total outstanding investment in equity IPOs shall not exceed 12% of the bank's net worth.
+    section: "4.2 Equity IPOs (synthetic demo policy)"
+  - id: L-INT-SME
+    name: Internal limit for SME IPOs (aggregate and single issue)
+    category: internal
+    base: net_worth
+    pct: 1.2
+    measure: sme_ipo_total
+    applies_to: [sme]
+    clause: Aggregate investment in SME IPOs, including any single issue, shall not exceed 1.2% of net worth.
+    section: "4.3 SME IPOs (synthetic demo policy)"
+  - id: L-REG-SINGLE
+    name: Regulatory single-entity investment limit
+    category: regulatory
+    base: paid_up_capital_and_reserves
+    pct: 10
+    measure: single_issue_application
+    clause: Investment in a single entity shall not exceed 10% of paid-up capital and reserves.
+    section: "3.1 Regulatory limits (public law)"
+  - id: L-REG-DIRECT
+    name: Regulatory direct capital-market investment
+    category: regulatory
+    base: paid_up_capital_and_reserves
+    pct: 20
+    measure: direct_capital_market
+    clause: Direct investment in shares and related instruments shall not exceed 20% of paid-up capital and reserves.
+    section: "3.1 Regulatory limits (public law)"
+  - id: L-REG-ALL-FORMS
+    name: Regulatory capital-market exposure in all forms
+    category: regulatory
+    base: paid_up_capital_and_reserves
+    pct: 40
+    measure: capital_market_all_forms
+    clause: Capital-market exposure in all forms shall not exceed 40% of paid-up capital and reserves.
+    section: "3.1 Regulatory limits (public law)"
+  - id: L-REG-S19-2
+    name: Banking Regulation Act s.19(2) shareholding cap
+    category: regulatory
+    base: investee_or_bank_capital
+    pct: 30
+    measure: investee_holding_face_value
+    clause: Shares held in a company shall not exceed 30% of that company's paid-up share capital or 30% of the bank's own paid-up share capital and reserves, whichever is less.
+    section: "3.1 Regulatory limits (public law)"
+  - id: L-CR-SINGLE
+    name: Single borrower exposure
+    category: regulatory
+    base: capital_funds
+    pct: 10
+    measure: single_borrower
+    binding: false
+    clause: Exposure to a single borrower shall not exceed 10% of capital funds.
+    section: "3.1 Regulatory limits (public law)"
+  - id: L-CR-GROUP
+    name: Group borrower exposure
+    category: regulatory
+    base: capital_funds
+    pct: 15
+    measure: group_borrower
+    binding: false
+    clause: Exposure to a borrower group shall not exceed 15% of capital funds.
+    section: "3.1 Regulatory limits (public law)"
+
+approval:
+  mainboard:
+    committee: IPO committee (synthetic demo)
+    members: [Head of Treasury, Head of Credit, Chief Dealer]
+    approver: Chief Financial Officer
+    in_absence: any two committee members
+    deviations: the Chief Financial Officer, on the committee's recommendation
+    clause: The IPO committee recommends each application; the Chief Financial Officer approves it and may approve deviations on the committee's recommendation.
+    section: "2.1 Approval authority (synthetic demo policy)"
+  sme:
+    committee: SME IPO committee (synthetic demo)
+    members: [Head of Treasury, Head of Credit, Chief Dealer]
+    approver: Chief Financial Officer
+    in_absence: any two committee members
+    deviations: the Chief Financial Officer, on the committee's recommendation
+    clause: The SME IPO committee recommends each application; the Chief Financial Officer approves it and may approve deviations on the committee's recommendation.
+    section: "2.1 Approval authority (synthetic demo policy)"
+
+boards:
+  mainboard:
+    - id: MB-RATING
+      kind: rating_min
+      title: Credit rating
+      min_rating: "A-"
+      outlooks: [stable, positive]
+      clause: The issuer or its bank facilities shall be rated A- or above with a stable or positive outlook.
+      section: "4.2 Equity IPOs (synthetic demo policy)"
+    - id: MB-MCAP
+      kind: metric_min
+      title: Post-issue market capitalisation
+      metric: post_issue_market_cap
+      min_value: 1500
+      unit: crore
+      clause: "Post-issue market capitalisation shall be at least Rs 1,500 crore at both ends of the price band."
+      section: "4.2 Equity IPOs (synthetic demo policy)"
+    - id: MB-PROFIT
+      kind: profit_years
+      title: Profitability track record
+      years: 3
+      tech_led_years: 2
+      clause: The issuer shall have been profitable in each of the last three years (two years for technology-led companies).
+      section: "4.2 Equity IPOs (synthetic demo policy)"
+    - id: MB-FLOAT
+      kind: free_float_min
+      title: Post-issue free float
+      min_pct: 12
+      clause: "Post-issue free float, excluding promoter holding and locked-in shares, shall be at least 12%."
+      section: "4.2 Equity IPOs (synthetic demo policy)"
+    - id: MB-HOLDING
+      kind: holding_max_pct
+      title: Bank holding after allotment
+      max_pct: 2
+      strict: true
+      clause: The bank's holding after allotment shall be below 2% of the post-issue share capital.
+      section: "4.2 Equity IPOs (synthetic demo policy)"
+    - id: MB-ALLOT
+      kind: allotment_max_amount
+      title: Industry or group allotment
+      unit: crore
+      max_amount: 40
+      scope: industry_or_group
+      clause: Allotment to the bank in one industry or one business group shall not exceed Rs 40 crore.
+      section: "4.2 Equity IPOs (synthetic demo policy)"
+    - id: MB-TRACK
+      kind: track_record_min_years
+      title: Operating track record
+      years: 4
+      clause: The issuer shall have a track record of at least four years.
+      section: "4.2 Equity IPOs (synthetic demo policy)"
+    - id: MB-EXCHANGE
+      kind: listed_exchange
+      title: Listing on a recognised exchange
+      exchanges: [NSE, BSE]
+      clause: The shares shall be proposed for listing on a recognised stock exchange.
+      section: "4.2 Equity IPOs (synthetic demo policy)"
+    - id: MB-SAST
+      kind: sast
+      title: Takeover code thresholds
+      disclosure_pct: 5
+      open_offer_pct: 25
+      clause: The investment shall not attract the open-offer obligation under the SEBI takeover code; disclosure thresholds are tracked.
+      section: "3.1 Regulatory limits (public law)"
+    - id: MB-STOPLOSS
+      kind: stop_loss
+      title: Stop-loss
+      pct: 7
+      clause: A stop-loss of 7% below the acquisition price applies after listing.
+      section: "6.1 Stop-loss (synthetic demo policy)"
+    - id: MB-LIMITS
+      kind: limit
+      title: Investment and exposure limits
+      limit_ids: [L-INT-SINGLE, L-INT-TOTAL, L-REG-SINGLE, L-REG-DIRECT, L-REG-ALL-FORMS, L-REG-S19-2, L-CR-SINGLE, L-CR-GROUP]
+      clause: Each application is tested against every internal and regulatory limit that applies.
+      section: "4.2 Equity IPOs (synthetic demo policy)"
+    - id: MB-LEGAL
+      kind: manual_review
+      title: Material litigation
+      evidence: [Outstanding Litigation and Material Developments]
+      clause: "There shall be no material legal proceedings against the issuer, its promoters or directors."
+      section: "4.2 Equity IPOs (synthetic demo policy)"
+    - id: MB-DEFAULT
+      kind: manual_review
+      title: Default history
+      evidence: [Outstanding Litigation and Material Developments, Financial Indebtedness]
+      clause: The issuer shall not have defaulted on any borrowing in the last four years.
+      section: "4.2 Equity IPOs (synthetic demo policy)"
+    - id: MB-CONFLICT
+      kind: manual_review
+      title: Conflict of interest
+      evidence: [bank relationships list]
+      clause: The investment shall not create a conflict of interest with the bank's other dealings.
+      section: "4.2 Equity IPOs (synthetic demo policy)"
+    - id: MB-RBI-LIST
+      kind: manual_review
+      title: Defaulter lists
+      evidence: [reviewer check of defaulter lists]
+      attestation: true
+      clause: "The issuer, promoters and directors shall not appear on regulatory defaulter lists."
+      section: "4.2 Equity IPOs (synthetic demo policy)"
+    - id: MB-FI-CAPITAL
+      kind: financial_sector_only
+      title: Investment in capital instruments of banks and financial institutions
+      limit: "10% of the bank's capital funds (Tier I plus Tier II), all such instruments together"
+      clause: Investment in the capital instruments of banks and financial institutions shall not exceed 10% of the bank's capital funds (RBI prudential norm; applies only when the issuer is a bank or financial institution).
+      section: "3.1 Regulatory limits (public law)"
+  sme:
+    - id: SME-PROFIT
+      kind: profit_years
+      title: Profitability track record
+      years: 2
+      clause: The issuer shall have been profitable in each of the last two years.
+      section: "4.3 SME IPOs (synthetic demo policy)"
+    - id: SME-FLOAT
+      kind: free_float_min
+      title: Post-issue free float
+      min_pct: 22
+      clause: "Post-issue free float, excluding promoter holding and locked-in shares, shall be at least 22%."
+      section: "4.3 SME IPOs (synthetic demo policy)"
+    - id: SME-HOLDING
+      kind: holding_max_pct
+      title: Bank holding after allotment
+      max_pct: 4
+      strict: true
+      clause: The bank's holding after allotment shall be below 4% of the post-issue share capital.
+      section: "4.3 SME IPOs (synthetic demo policy)"
+    - id: SME-TRACK
+      kind: track_record_min_years
+      title: Operating track record
+      years: 3
+      clause: The issuer shall have a track record of at least three years.
+      section: "4.3 SME IPOs (synthetic demo policy)"
+    - id: SME-EXCHANGE
+      kind: listed_exchange
+      title: Listing on a recognised SME platform
+      exchanges: [NSE Emerge, BSE SME]
+      clause: The shares shall be proposed for listing on a recognised SME platform.
+      section: "4.3 SME IPOs (synthetic demo policy)"
+    - id: SME-SAST
+      kind: sast
+      title: Takeover code thresholds
+      disclosure_pct: 5
+      open_offer_pct: 25
+      clause: The investment shall not attract the open-offer obligation under the SEBI takeover code; disclosure thresholds are tracked.
+      section: "3.1 Regulatory limits (public law)"
+    - id: SME-STOPLOSS
+      kind: stop_loss
+      title: Stop-loss
+      pct: 7
+      clause: A stop-loss of 7% below the acquisition price applies after listing.
+      section: "6.1 Stop-loss (synthetic demo policy)"
+    - id: SME-LIMITS
+      kind: limit
+      title: Investment and exposure limits
+      limit_ids: [L-INT-SME, L-REG-SINGLE, L-REG-DIRECT, L-REG-ALL-FORMS, L-REG-S19-2]
+      clause: Each application is tested against every internal and regulatory limit that applies.
+      section: "4.3 SME IPOs (synthetic demo policy)"
+    - id: SME-DEFAULT
+      kind: manual_review
+      title: Default history
+      evidence: [Outstanding Litigation and Material Developments]
+      clause: The issuer shall not have defaulted on any borrowing in the last two years.
+      section: "4.3 SME IPOs (synthetic demo policy)"
+    - id: SME-LM
+      kind: manual_review
+      title: Lead manager track record
+      evidence: [lead manager past issues]
+      clause: The lead manager's track record on past SME issues shall be reviewed.
+      section: "4.3 SME IPOs (synthetic demo policy)"
+    - id: SME-MM
+      kind: manual_review
+      title: Market maker track record
+      evidence: [market maker arrangement]
+      clause: The market maker's track record shall be reviewed.
+      section: "4.3 SME IPOs (synthetic demo policy)"

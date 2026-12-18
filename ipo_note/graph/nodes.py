@@ -1,0 +1,167 @@
+"""The graph's steps. Each does one thing and saves a small record of it.
+
+Steps that read or write things (ingest, extract, assemble, render) never ask a person anything. The three gates
+only wait for an answer and take it. Nothing a person decided is applied before `gates.plan` has accepted it, and a
+gate never raises on an answer: a refusal that slips past the engine's own check is recorded and the gate asks again.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import asdict
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from langgraph.types import interrupt
+
+from ipo_note.audit.ledger import AuditAction
+from ipo_note.graph import gates
+from ipo_note.graph.actors import Actor
+from ipo_note.graph.runtime import Runtime, fields_to_json
+from ipo_note.graph.state import Event, RunValues, stamp
+from ipo_note.pipeline import PipelineError
+from ipo_note.render.note import AuditStamp
+
+
+class RenderError(RuntimeError):
+    """The files cannot go to a committee: the workbook's formulas do not agree with the engine's numbers."""
+
+
+Node = Callable[[RunValues], dict[str, Any]]
+_ITER = {"G0": "g0_iter", "G1": "g1_iter", "G2": "g2_iter"}
+
+
+def _at(rt: Runtime) -> str:
+    return rt.clock().isoformat(timespec="seconds")
+
+
+def make_nodes(rt: Runtime) -> dict[str, Node]:
+    def ingest(state: RunValues) -> dict[str, Any]:
+        run_id = state["run_id"]
+        folder = rt.run_dir(run_id)
+        folder.mkdir(parents=True, exist_ok=True)
+        records = rt.stages.ingest(Path(state["pack_root"]), rt.settings.cache_root, folder)
+        flagged = [r for r in records if r.needs_confirmation and r.confirmed_by is None]
+        events = [Event(AuditAction.RUN_CREATED, run_id, "operator", {
+            "profile": state["profile"], "pack": Path(state["pack_root"]).name, "documents": len(records),
+            "policy_checksum": rt.profile.policy_checksum[:16], "profile_fingerprint": rt.profile.fingerprint[:16]},
+            "created")]
+        events += [Event(AuditAction.DOCUMENT_INGESTED, r.doc_id, "system", {
+            "file_name": r.file_name, "doc_type": r.doc_type.value, "build_class": r.build_class.value,
+            "sha256": r.sha256, "bytes": r.size_bytes, "pages": r.page_count, "scanned_pages": r.scanned_pages,
+            "pii_kinds": ", ".join(sorted(r.pii_hits)) or None, "hidden_sheets_skipped": r.hidden_sheets_skipped},
+            f"ingested:{r.doc_id}") for r in records]
+        rt.record(run_id, state["started_by"], events, token="ingest")
+        return {"registry_sha": rt.put_registry(records), "timeline": [stamp(
+            "ingest", _at(rt), f"{len(records)} document(s) registered; {len(flagged)} await a decision at gate G0")]}
+
+    def extract(state: RunValues) -> dict[str, Any]:
+        records = rt.records(state)
+        documents, problems = rt.stages.extract(records, Path(state["pack_root"]), rt.settings.cache_root)
+        fields = sum(len(d.records) for d in documents)
+        found = sum(len(p) for p in problems.values())
+        return {"fields_sha": rt.store.put_json(fields_to_json(documents)), "problems_sha": rt.store.put_json(problems),
+                "timeline": [stamp("extract", _at(rt), f"{fields} field(s) read from {len(documents)} document(s) by "
+                                                        f"code; {found} parser problem(s) noted")]}
+
+    def fill(state: RunValues) -> dict[str, Any]:
+        return {"timeline": [stamp("fill", _at(rt), "No language model is used in this run: every field was read by "
+                                                    "code, and fields code could not find are listed as missing")]}
+
+    def assemble(state: RunValues) -> dict[str, Any]:
+        run_time = _at(rt)
+        values: dict[str, Any] = {**state, "run_time": run_time}
+        try:
+            result = rt.result(values)
+        except PipelineError as exc:
+            return {"run_time": run_time, "blocked": str(exc), "g1_done": False, "fingerprint": None,
+                    "timeline": [stamp("assemble", run_time, f"Cannot be worked out yet: {exc}")]}
+        s = result.exception_summary
+        return {"run_time": run_time, "blocked": None, "fingerprint": result.fingerprint, "g1_done": False,
+                "label": result.inputs.company or state.get("label"),
+                "timeline": [stamp("assemble", run_time,
+                                   f"Worked out: {result.compliance.summary.headline}. {s.headline}")]}
+
+    def narrate(state: RunValues) -> dict[str, Any]:
+        """The one model step: a short summary from public facts, every figure checked (ipo_note.llm.narrate)."""
+        run_id = state["run_id"]
+        outcome = rt.narrate(rt.result(state), run_id, state.get("narrative"))
+        if outcome.called:
+            at = _at(rt)
+            rt.record(run_id, "system", [Event(AuditAction.MODEL_CALL, "narrator", "system", {
+                "role": "narrator", "model_id": outcome.model_id, "status": outcome.status, "reason": outcome.reason,
+                "input_tokens": outcome.input_tokens, "output_tokens": outcome.output_tokens,
+                "figures_checked": outcome.narrative.figures_checked if outcome.narrative else 0,
+                "unsupported_figures": ", ".join(outcome.unsupported)}, f"narrate:{at}")], token=f"narrate-{at}")
+        narrative = asdict(outcome.narrative) if outcome.narrative is not None else None
+        return {"narrative": narrative, "timeline": [stamp("narrate", _at(rt), outcome.timeline())]}
+
+    def render(state: RunValues) -> dict[str, Any]:
+        run_id = state["run_id"]
+        version = int(state.get("version", 0)) + 1
+        result = rt.with_narrative(rt.result(state), state)
+        trail = rt.ledger_report()  # the head the note prints: every decision that shaped this version is in it
+        stamp_ = AuditStamp(trail.entries, trail.head, trail.ok, None if trail.ok else trail.describe())
+        out = rt.stages.render(result, rt.version_dir(run_id, version), rt.office, stamp_)
+        if out.parity_failures:
+            raise RenderError("; ".join(out.parity_failures))
+        bundle = rt.make_bundle(version, out.files, result, stamp_)
+        events = [Event(AuditAction.VERSION_RENDERED, f"bundle-v{version}", "system", {
+            "version": version, "bundle_sha256": bundle["sha256"], "run_fingerprint": result.fingerprint[:16],
+            "files": len(out.files), "formula_cells": out.formula_cells, "open_findings": bundle["open_findings"],
+            "open_critical": bundle["open_critical"], "policy_outcome": bundle["policy_outcome"]},
+            f"version:{version}:{bundle['sha256'][:12]}")]
+        events += [Event(AuditAction.OUTPUT_EXPORTED, entry["name"], "system", {
+            "sha256": entry["sha256"], "bytes": entry["bytes"], "version": version},
+            f"export:{version}:{entry['name']}:{entry['sha256'][:12]}") for entry in bundle["files"]]
+        rt.record(run_id, "system", events, token=f"render-{version}")
+        rendered = {"version": version, "sha256": bundle["sha256"], "manifest": rt.store.put_json(bundle)}
+        kept = [b for b in state.get("bundles") or [] if int(b["version"]) != version]
+        return {"version": version, "bundle": bundle, "bundles": [*kept, rendered], "signoff": {}, "g2_iter": 0,
+                "rejection": None,
+                "timeline": [stamp("render", _at(rt), f"Version {version}: {len(out.files)} file(s) written; "
+                                                      f"{bundle['headline']}")]}
+
+    def gate(name: str) -> Node:
+        def run(state: RunValues) -> dict[str, Any]:
+            waiting = gates.prompt(state, name, rt)
+            answer = interrupt(waiting)
+            return answered(state, name, waiting, answer)
+
+        return run
+
+    def answered(state: Mapping[str, Any], name: str, waiting: Mapping[str, Any], answer: Mapping[str, Any]
+                 ) -> dict[str, Any]:
+        """Take an answer the engine has already checked. If it is refused now all the same, record that and ask again."""
+        actor = Actor.model_validate(answer["actor"])
+        now = datetime.fromisoformat(answer["at"])
+        try:
+            plan = gates.plan(state, waiting, answer["command"], actor, now, rt)
+        except gates.CommandRejected as exc:
+            return {_ITER[name]: int(state.get(_ITER[name], 0)) + 1,  # type: ignore[misc]
+                    "rejection": {"message": str(exc), "by": actor.user_id, "at": now.isoformat(timespec="seconds")}}
+        rt.record(state["run_id"], actor.user_id, plan.events, token=str(waiting["token"]))  # type: ignore[arg-type]
+        update = dict(plan.update)
+        update["timeline"] = [gates.timeline_for(plan, actor, name, now)]
+        return update
+
+    return {"ingest": ingest, "g0": gate("G0"), "extract": extract, "fill": fill, "assemble": assemble,
+            "g1": gate("G1"), "narrate": narrate, "render": render, "g2": gate("G2")}
+
+
+# ------------------------------------------------------------------------------------------------ the routes
+
+
+def route_g0(state: RunValues) -> str:
+    return "extract" if (state.get("run_state") or {}).get("confirmation") else "g0"
+
+
+def route_g1(state: RunValues) -> str:
+    return "narrate" if state.get("g1_done") else "g1"
+
+
+def route_g2(state: RunValues) -> str:
+    if state.get("approved"):
+        return "end"
+    return "assemble" if not state.get("g1_done") else "g2"

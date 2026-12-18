@@ -1,0 +1,139 @@
+# Name rules for anchor investors that the allocation letter does not classify (design: A5, anchor analytics).
+#
+# The letter's own tables decide the mutual funds and the life insurers: they are domestic institutions. Every other
+# line is judged by its name, and only by what a name can prove:
+#   a legal form that only exists outside India (PTE, PLC, SICAV ...),   a place that is not India,
+#   a global institution that is known by name,                           an Indian vehicle (an AIF, a pension trust).
+# A name that matches nothing stays "not classified". It is never guessed: the reviewer decides it, and the share
+# of the book that waits for that decision is shown beside the domestic and the foreign shares.
+# A name that matches both a foreign and a domestic rule is also left to the reviewer.
+#
+# Matching is on whole words, in upper case, with dots, commas and brackets removed ("L.L.C." reads LLC).
+# Each list may be extended; a new name takes effect for every later run, and the run records this file's checksum.
+
+foreign_forms:            # legal forms of entities that are not Indian
+  - PTE
+  - PLC
+  - LLC
+  - INC
+  - GMBH
+  - SARL
+  - SICAV
+  - ICAV
+  - UCITS
+  - OEIC
+  - PCC
+  - SPC
+  - BV
+  - NV
+  - AG
+
+foreign_places:           # a place in a name that is not India
+  - SINGAPORE
+  - MAURITIUS
+  - LUXEMBOURG
+  - CAYMAN
+  - IRELAND
+  - JERSEY
+  - GUERNSEY
+  - BERMUDA
+  - HONG KONG
+  - DUBAI
+  - ABU DHABI
+  - KUWAIT
+  - QATAR
+  - NORWAY
+  - CANADA
+  - AUSTRALIA
+  - NEW ZEALAND
+  - JAPAN
+  - KOREA
+  - TAIWAN
+  - SWITZERLAND
+  - GERMANY
+  - FRANCE
+  - NETHERLANDS
+  - UNITED KINGDOM
+  - UNITED STATES
+  - BRITISH VIRGIN ISLANDS
+
+foreign_institutions:     # global managers, banks, insurers and sovereign or pension investors known by name
+  - GOLDMAN SACHS
+  - BLACKROCK
+  - ALLIANZ GLOBAL INVESTORS
+  - MORGAN STANLEY
+  - NOMURA
+  - FIDELITY FUNDS
+  - JPMORGAN
+  - JP MORGAN
+  - HSBC GLOBAL
+  - CITIGROUP
+  - SOCIETE GENERALE
+  - BNP PARIBAS
+  - UBS
+  - CREDIT SUISSE
+  - BARCLAYS
+  - DEUTSCHE BANK
+  - MACQUARIE
+  - INVESCO FUNDS
+  - FRANKLIN TEMPLETON INVESTMENT FUNDS
+  - ABRDN
+  - ABERDEEN
+  - AMUNDI
+  - SCHRODER
+  - BAILLIE GIFFORD
+  - CAPITAL GROUP
+  - T ROWE PRICE
+  - VANGUARD
+  - WELLINGTON
+  - NORGES BANK
+  - GOVERNMENT OF SINGAPORE
+  - MONETARY AUTHORITY OF SINGAPORE
+  - ABU DHABI INVESTMENT AUTHORITY
+  - KUWAIT INVESTMENT AUTHORITY
+  - QATAR INVESTMENT AUTHORITY
+  - TEMASEK
+  - GIC PRIVATE
+  - COPTHALL
+  - SAINT CAPITAL
+  - ASHMORE
+  - EASTSPRING
+  - NIKKO
+  - PICTET
+  - LOMBARD ODIER
+  - PRUDENTIAL ASSURANCE
+  - LEGAL AND GENERAL
+  - AVIVA
+  - ZURICH
+  - MANULIFE
+  - MIZUHO
+  - MITSUBISHI UFJ
+  - MUFG
+  - DAIWA
+  - SMBC
+  - PENSION INVESTMENT BOARD
+  - CPP INVESTMENT
+  - CALIFORNIA PUBLIC EMPLOYEES
+  - CALPERS
+  - NEUBERGER BERMAN
+  - JANUS HENDERSON
+  - JUPITER
+  - LAZARD
+  - BNY MELLON
+  - STATE STREET
+  - NORTHERN TRUST
+  - MATTHEWS
+  - NINETY ONE
+
+aif_phrases:              # an alternative investment fund is an Indian vehicle registered with SEBI
+  - ALTERNATIVE INVESTMENT FUND
+  - AIF
+
+domestic_institutions:    # other Indian institutions that a name proves
+  - NPS TRUST
+  - EMPLOYEES PROVIDENT FUND ORGANISATION
+  - EPFO
+  - LIFE INSURANCE CORPORATION OF INDIA
+  - GENERAL INSURANCE CORPORATION OF INDIA
+  - SBI PENSION FUNDS
+  - STATE BANK OF INDIA

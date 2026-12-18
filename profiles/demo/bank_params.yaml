@@ -1,0 +1,27 @@
+# SYNTHETIC treasury inputs for the public demo. These are not any bank's figures.
+# In the bank profile the same keys hold authorised values, entered and changed only by treasury operations.
+synthetic: true
+as_of: 2026-09-30
+owner: Treasury operations (synthetic demo)
+source: Synthetic values for the public demo
+unit: crore
+
+net_worth: 12500.00
+paid_up_capital_and_reserves: 12850.00
+capital_funds: 14400.00
+bank_paid_up_capital: 760.00
+
+exposure:
+  as_of: 2026-09-30
+  mainboard_ipo_outstanding: 1240.00
+  sme_ipo_outstanding: 3.20
+  direct_capital_market: 1980.00
+  capital_market_all_forms: 3350.00
+  holdings:
+    - {name: Demo Avionics Ltd, industry: Aerospace and defence, group: Demo Group A, amount: 32.50, board: mainboard}
+    - {name: Demo Sensors Ltd, industry: Aerospace and defence, group: Demo Group B, amount: 11.00, board: mainboard}
+    - {name: Demo Foods Ltd, industry: Packaged foods, group: Demo Group C, amount: 24.75, board: mainboard}
+    - {name: Demo Tools SME Ltd, industry: Industrial machinery, group: Demo Group D, amount: 3.20, board: sme}
+
+relationships:
+  - Demo Avionics Ltd

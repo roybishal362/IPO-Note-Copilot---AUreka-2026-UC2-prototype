@@ -1,0 +1,7 @@
+#!/bin/sh
+# Blocks the commit if the staged content holds private values, secrets or forbidden files.
+repo="$(git rev-parse --show-toplevel)"
+py="$repo/.venv/Scripts/python.exe"
+[ -x "$py" ] || py="$repo/.venv/bin/python"
+[ -x "$py" ] || py="python"
+exec "$py" -m ipo_note leakcheck --scope staged --require-canaries

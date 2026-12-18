@@ -1,0 +1,213 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* One light theme. Without this, Tailwind applies the components' dark: styles whenever the operating system is in
+   dark mode, and fields on this light desk turn grey as if they were disabled. Nothing sets .dark. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * IPO Note Copilot: one light theme for a treasury desk. Navy, teal and amber on warm paper (design v2 section 9b).
+ * Colour carries meaning only: status, the source label of a line (F, C, R, AI) and the one primary action on a screen.
+ */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-mono-face);
+  --font-heading: var(--font-inter);
+  --font-serif: var(--font-serif-face);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+
+  /* the product palette, as utilities: bg-paper, text-ink-2, border-line, bg-navy-800, text-teal-700 ... */
+  --color-paper: #f6f4ef;
+  --color-paper-2: #efebe2;
+  --color-surface: #ffffff;
+  --color-surface-2: #fbfaf7;
+  --color-ink: #0f1a2e;
+  --color-ink-2: #3a4658;
+  --color-ink-3: #667085;
+  --color-ink-4: #98a2b3;
+  --color-line: #e5e0d5;
+  --color-line-2: #d3ccbd;
+
+  --color-navy-950: #081428;
+  --color-navy-900: #0c1d38;
+  --color-navy-800: #13294b;
+  --color-navy-700: #1d3a66;
+  --color-navy-600: #2c4f85;
+  --color-navy-200: #c9d4e6;
+  --color-navy-100: #e2e8f2;
+  --color-navy-50: #f0f3f8;
+
+  --color-teal-800: #095856;
+  --color-teal-700: #0b6e6b;
+  --color-teal-600: #0e7c7b;
+  --color-teal-500: #159a98;
+  --color-teal-200: #b5e3df;
+  --color-teal-100: #d7f0ed;
+  --color-teal-50: #ecf8f6;
+
+  --color-amber-800: #7c4a06;
+  --color-amber-700: #9a5b07;
+  --color-amber-600: #b86e0a;
+  --color-amber-500: #e09a1b;
+  --color-amber-200: #f6dcab;
+  --color-amber-100: #fbecd0;
+  --color-amber-50: #fdf7ea;
+
+  --color-red-800: #8f1d14;
+  --color-red-700: #b42318;
+  --color-red-600: #d0352a;
+  --color-red-200: #fecdca;
+  --color-red-100: #fee4e2;
+  --color-red-50: #fef3f2;
+
+  --color-green-800: #05603a;
+  --color-green-700: #067647;
+  --color-green-600: #079455;
+  --color-green-200: #abefc6;
+  --color-green-100: #d1fadf;
+  --color-green-50: #ecfdf3;
+
+  --color-orange-700: #b93815;
+  --color-orange-100: #fde6d8;
+  --color-orange-50: #fef4ee;
+
+  --color-violet-700: #5b3cc4;
+  --color-violet-100: #ebe5fc;
+  --color-violet-50: #f5f2fe;
+
+  --shadow-card: 0 1px 2px rgb(15 26 46 / 0.04), 0 1px 1px rgb(15 26 46 / 0.03);
+  --shadow-raised: 0 12px 32px -8px rgb(15 26 46 / 0.18), 0 4px 8px -4px rgb(15 26 46 / 0.08);
+}
+
+:root {
+  --background: #f6f4ef;
+  --foreground: #0f1a2e;
+  --card: #ffffff;
+  --card-foreground: #0f1a2e;
+  --popover: #ffffff;
+  --popover-foreground: #0f1a2e;
+  --primary: #13294b;
+  --primary-foreground: #ffffff;
+  --secondary: #f0f3f8;
+  --secondary-foreground: #13294b;
+  --muted: #f1eee7;
+  --muted-foreground: #667085;
+  --accent: #f1eee7;
+  --accent-foreground: #0f1a2e;
+  --destructive: #b42318;
+  --border: #e5e0d5;
+  --input: #d3ccbd;
+  --ring: #2c4f85;
+  --radius: 0.5rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light; /* native checkboxes, scrollbars and pickers stay light on a dark-mode machine */
+    font-feature-settings: "cv11", "ss01", "ss03";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground text-[13.5px] leading-[1.45];
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: #c9d4e6;
+  }
+}
+
+@layer components {
+  /* figures line up in columns everywhere they appear */
+  .num {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum", "lnum", "cv11";
+  }
+  /* small upper-case label above a value or a group */
+  .eyebrow {
+    @apply text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3;
+  }
+  .hairline {
+    @apply border-line;
+  }
+  .panel {
+    @apply rounded-lg border border-line bg-surface shadow-card;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #d3ccbd transparent;
+  }
+  /* a document page, for the note and the source pages */
+  .paper-sheet {
+    @apply bg-white shadow-raised ring-1 ring-line;
+  }
+  /* textures that carry a chart's meaning without colour (colour-vision deficiency, print, forced colours):
+     red hatch: a rule does not hold; grey hatch: out of reach */
+  .hatch-red {
+    background-image: repeating-linear-gradient(135deg, rgb(180 35 24 / 0.28) 0 1.5px, transparent 1.5px 6px);
+  }
+  .hatch-ink {
+    background-image: repeating-linear-gradient(45deg, rgb(102 112 133 / 0.32) 0 1.5px, transparent 1.5px 5px);
+  }
+}
+
+/* a live dot for things that are running */
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgb(14 124 123 / 0.45); }
+  70% { box-shadow: 0 0 0 6px rgb(14 124 123 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(14 124 123 / 0); }
+}
+.live-dot {
+  animation: pulse-ring 1.6s ease-out infinite;
+}
+
+/* the highlight drawn over a source page */
+@keyframes highlight-in {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: scale(1); }
+}
+.evidence-box {
+  /* a marker-pen stroke over the words, with a soft halo so it is found at a glance on a dense page */
+  margin: -2px -3px;
+  padding: 2px 3px;
+  box-sizing: content-box;
+  background: rgb(250 204 21 / 0.35);
+  box-shadow: 0 0 0 1.5px rgb(202 138 4 / 0.9), 0 0 0 6px rgb(250 204 21 / 0.18);
+  mix-blend-mode: multiply;
+  animation: highlight-in 0.35s ease-out both;
+}
+
+@media print {
+  .no-print { display: none !important; }
+}
