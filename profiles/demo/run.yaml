@@ -7,8 +7,7 @@ llm:
   mode: groq
   provider: groq
   region: ap-south-1
-  # Only the narrator is configured: it drafts the note's "In brief" line from public facts, figures checked.
-  # The other roles stay empty; the bank's production path is Amazon Bedrock in its own account.
+  # Additional checks require their own opt-in switches, even when Groq is enabled.
   # Every role may see public documents only. Internal, restricted and licensed content never reaches a model.
   roles:
     field_agent:
@@ -32,6 +31,11 @@ llm:
       model_id: null
       allowed_classes: [public]
       max_tokens: 600
+      max_calls_per_run: 4
+    risk_brief:
+      model_id: openai/gpt-oss-120b
+      allowed_classes: [public]
+      max_tokens: 1500
       max_calls_per_run: 4
     narrator:
       model_id: openai/gpt-oss-120b

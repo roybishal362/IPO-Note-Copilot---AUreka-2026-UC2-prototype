@@ -1,4 +1,4 @@
-"""The one place a language model writes words for the note: a short summary of the issue, from public facts only.
+"""The narrator writes a short summary of the issue, from public facts only.
 
 Guards, in order:
 
@@ -60,6 +60,7 @@ class NarrateOutcome:
     input_tokens: int = 0
     output_tokens: int = 0
     unsupported: tuple[str, ...] = ()
+    reasoning_tokens: int | None = None
 
     @property
     def called(self) -> bool:
@@ -151,11 +152,12 @@ def narrate(result: RunResult, *, gateway: ModelGateway, client: GroqClient | No
         return NarrateOutcome(None, "not_used", why_no_client)
     user = "Facts:\n" + "\n".join(f"- {i.text}" for i in inputs)
     try:
-        answer = client.complete(model_id=approval.model_id, system=SYSTEM, user=user, max_tokens=approval.max_tokens)
+        answer = client.complete(model_id=approval.model_id, system=SYSTEM, user=user, max_tokens=min(1500, approval.max_tokens))
     except ProviderError as exc:
         return NarrateOutcome(None, "failed", str(exc), approval.model_id)
     gateway.record(approval, answer.input_tokens, answer.output_tokens)
-    spent = {"model_id": approval.model_id, "input_tokens": answer.input_tokens, "output_tokens": answer.output_tokens}
+    spent = {"model_id": approval.model_id, "input_tokens": answer.input_tokens, "output_tokens": answer.output_tokens,
+             "reasoning_tokens": answer.reasoning_tokens}
     text = " ".join(answer.text.translate(_PLAIN).split())
     allowed = set().union(*(figures(i.text) for i in inputs))
     unsupported = tuple(sorted(figures(text) - allowed))

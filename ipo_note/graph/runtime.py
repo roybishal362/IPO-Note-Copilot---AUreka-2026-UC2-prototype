@@ -23,7 +23,7 @@ from ipo_note.graph.state import Event
 from ipo_note.graph.store import ContentStore, canonical_json, digest
 from ipo_note.ingest.registry import DocumentRegistry
 from ipo_note.llm.narrate import NarrateOutcome, default_narrate
-from ipo_note.llm.types import Narrative
+from ipo_note.llm.types import AIChecks, Narrative
 from ipo_note.pipeline import RunRequest, RunResult, RunState, assemble, extract_pack
 from ipo_note.reconcile.reference import ReferenceSet, load_reference_set
 from ipo_note.records import DocType, DocumentRecord, ExtractedFieldRecord, now_ist
@@ -130,7 +130,9 @@ class Runtime:
     def with_narrative(result: RunResult, values: Mapping[str, Any]) -> RunResult:
         """The result as the note prints it: with the run's checked summary, when it was drafted for these facts."""
         raw = values.get("narrative")
-        return replace(result, narrative=Narrative(**raw)) if raw else result
+        checked = values.get("ai_checks")
+        return replace(result, narrative=Narrative(**raw) if raw else None,
+                       ai_checks=AIChecks.model_validate(checked) if checked else None)
 
     # ------------------------------------------------------------------------------------------ places
 

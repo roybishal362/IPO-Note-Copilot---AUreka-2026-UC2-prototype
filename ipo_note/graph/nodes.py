@@ -16,11 +16,16 @@ from typing import Any
 from langgraph.types import interrupt
 
 from ipo_note.audit.ledger import AuditAction
+from ipo_note.config.models import ModelRole
 from ipo_note.graph import gates
 from ipo_note.graph.actors import Actor
 from ipo_note.graph.runtime import Runtime, fields_to_json
 from ipo_note.graph.state import Event, RunValues, stamp
-from ipo_note.pipeline import PipelineError
+from ipo_note.llm import risks
+from ipo_note.llm.checks import checked_call, enabled
+from ipo_note.llm.narrate import figures
+from ipo_note.llm.types import AIChecks
+from ipo_note.pipeline import PipelineError, RunResult
 from ipo_note.render.note import AuditStamp
 
 
@@ -83,19 +88,50 @@ def make_nodes(rt: Runtime) -> dict[str, Node]:
                 "timeline": [stamp("assemble", run_time,
                                    f"Worked out: {result.compliance.summary.headline}. {s.headline}")]}
 
+    def record_check(state: RunValues, detail: dict[str, object]) -> None:
+        if detail:
+            role = str(detail["role"])
+            version = int(state.get("version", 0)) + 1
+            event = Event(AuditAction.MODEL_CALL, role, "system", {**detail, "version": version}, role)
+            rt.record(state["run_id"], "system", [event], token=f"{role}-{version}")
+
+    def risk_brief(state: RunValues, result: RunResult) -> dict[str, Any]:
+        if not rt.settings.ai_risks or not enabled(rt.settings, rt.profile):
+            return {}
+        previous = state.get("ai_checks")
+        if previous and previous["fingerprint"] == result.fingerprint and previous.get("risks"):
+            return {}
+        inputs, evidence = risks.risk_inputs(result)
+        allowed = set().union(*(figures(i.text) for i in inputs[:len(inputs) - len(evidence)]))
+        brief, detail = checked_call(
+            settings=rt.settings, profile=rt.profile, spend_file=rt.root / "spend.jsonl", run_id=state["run_id"],
+            role=ModelRole.RISK_BRIEF, system=risks.SYSTEM, inputs=inputs, key="bullets", cap=1500,
+            validate=lambda rows: risks.check_risks(rows, evidence, allowed))
+        if brief is not None:
+            detail.update(accepted=len(brief.bullets), dropped=len(brief.dropped))
+        record_check(state, detail)
+        if brief is None:
+            return {}
+        checks = AIChecks(fingerprint=result.fingerprint, risks=brief)
+        return {"ai_checks": checks.model_dump(mode="json")}
+
     def narrate(state: RunValues) -> dict[str, Any]:
-        """The one model step: a short summary from public facts, every figure checked (ipo_note.llm.narrate)."""
+        """Draft the summary first, then the optional risk brief from cited facts."""
         run_id = state["run_id"]
-        outcome = rt.narrate(rt.result(state), run_id, state.get("narrative"))
+        result = rt.result(state)
+        outcome = rt.narrate(result, run_id, state.get("narrative"))
         if outcome.called:
             at = _at(rt)
+            status = "failed" if outcome.reason == "the answer was empty" else outcome.status
             rt.record(run_id, "system", [Event(AuditAction.MODEL_CALL, "narrator", "system", {
-                "role": "narrator", "model_id": outcome.model_id, "status": outcome.status, "reason": outcome.reason,
+                "role": "narrator", "model_id": outcome.model_id, "status": status, "reason": outcome.reason,
+                "reasoning_tokens": outcome.reasoning_tokens,
                 "input_tokens": outcome.input_tokens, "output_tokens": outcome.output_tokens,
                 "figures_checked": outcome.narrative.figures_checked if outcome.narrative else 0,
                 "unsupported_figures": ", ".join(outcome.unsupported)}, f"narrate:{at}")], token=f"narrate-{at}")
         narrative = asdict(outcome.narrative) if outcome.narrative is not None else None
-        return {"narrative": narrative, "timeline": [stamp("narrate", _at(rt), outcome.timeline())]}
+        return {"narrative": narrative, "timeline": [stamp("narrate", _at(rt), outcome.timeline())],
+                **risk_brief(state, result)}
 
     def render(state: RunValues) -> dict[str, Any]:
         run_id = state["run_id"]

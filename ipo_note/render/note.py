@@ -5,8 +5,7 @@ Every line carries a label that says where it comes from, so a reader never has 
   F   a fact read from a document (the source and page are in the annex)
   C   a calculation by the engine (the formula and inputs are in the Working workbook)
   R   an entry a reviewer made
-  AI  text drafted by a language model: only the "In brief" line, from public facts, and only when every figure in
-      it matches those facts (absent when model use is off; the other narrative sections quote the offer document)
+  AI  checked text from public facts, identified separately from the issuer's own words
 
 The sections follow the bank's own note: the issuer and its board, the business in the offer document's words, the
 issue, the financials and valuation, the anchor book, the key risks, the proposal, the policy tests and the findings,
@@ -140,10 +139,10 @@ class _Note(WordDoc):
         self._source_numbers: dict[str, int] = {}
         self._sections = 0
 
-    def section(self, title: str) -> None:
+    def section(self, title: str, *, upper: bool = True) -> None:
         """A numbered section heading; a section left out (no anchor book) leaves no gap in the numbers."""
         self._sections += 1
-        self.heading(f"{self._sections}. {title}")
+        self.heading(f"{self._sections}. {title}", upper=upper)
 
     # ----------------------------------------------------------------------------------------- facts
 
@@ -393,6 +392,15 @@ def _industry(n: _Note) -> None:
 
 
 def _risks(n: _Note) -> None:
+    brief = n.r.ai_checks.risks if n.r.ai_checks else None
+    if brief and brief.bullets:
+        n.section("Key risks for the committee (AI, checked against the cited risk factors)", upper=False)
+        for item in brief.bullets:
+            refs = []
+            for src in item.sources:
+                page = f"p. {src.printed_page}" if src.printed_page else f"PDF p. {src.page}"
+                refs.append(f"(Risk factor {src.risk_id}, RHP {page})")
+            n.para(f"• (AI) {item.text} {' '.join(refs)}", size=9.5)
     n.section(f"Key risks, as the issuer ranks them ({ADDED})")
     items = n.listed("rhp.risk_factors")
     if not items:
@@ -797,7 +805,16 @@ def _annex(n: _Note) -> None:
     if n.sources:
         n.table(["No.", "Fact", "Document and page"], [1.2, 6.6, 9.6],
                 [[str(s.number), s.key, s.where] for s in n.sources])
-    if n.r.narrative is not None:
+    checks = n.r.ai_checks
+    if checks:
+        parts = []
+        if n.r.narrative:
+            parts.append("The AI summary in In brief uses public facts. Every figure was checked against them.")
+        if checks.risks:
+            parts.append("The AI risk brief cites the issuer's risk factors. Code checked each quote and figure."
+                         if checks.risks.bullets else "No AI risk bullet passed the checks. The brief was omitted.")
+        model = " ".join(parts)
+    elif n.r.narrative is not None:
         model = ("One paragraph, In brief, was drafted by a language model from public facts and is labelled AI; every "
                  "figure in it was checked against those facts. Every other narrative section quotes the offer "
                  "document, cut at a sentence end.")

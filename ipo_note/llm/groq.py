@@ -24,6 +24,7 @@ class Completion:
     input_tokens: int
     output_tokens: int
     model_id: str
+    reasoning_tokens: int | None = None  # part of completion_tokens when reported
 
 
 class GroqClient:
@@ -56,17 +57,21 @@ class GroqClient:
             data = response.json()
             text = data["choices"][0]["message"]["content"] or ""
             usage = data.get("usage") or {}
-            return Completion(text=str(text).strip(), input_tokens=int(usage.get("prompt_tokens", 0)),
-                              output_tokens=int(usage.get("completion_tokens", 0)),
-                              model_id=str(data.get("model") or model_id))
-        except (ValueError, KeyError, IndexError, TypeError):
+            details = usage.get("completion_tokens_details") or {}
+            reasoning = details.get("reasoning_tokens")
+            tokens_in, tokens_out = int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0))
+            if not isinstance(text, str) or min(tokens_in, tokens_out) < 0:
+                raise ValueError
+            return Completion(text.strip(), tokens_in, tokens_out, str(data.get("model") or model_id),
+                              int(reasoning) if reasoning is not None else None)
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError, OverflowError):
             raise ProviderError("Groq's answer was not in the expected shape") from None
 
 
 def _error_type(response: httpx.Response) -> str | None:
     try:
         error = response.json().get("error") or {}
-    except ValueError:
+    except (ValueError, AttributeError):
         return None
     value = error.get("type") or error.get("code") if isinstance(error, dict) else None
     return str(value)[:60] if value else None

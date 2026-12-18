@@ -8,8 +8,7 @@ interface and the command line all call, so a run is the same wherever it is sta
                      and, when the pack holds the bank's own working or note, the reconciliation against them
 
 The same inputs always give the same result and the same fingerprint (requirement R23). Nothing here calls a
-model; a model, when enabled, only proposes fields that code could not read, and what it proposes passes through
-the same verification before it reaches `assemble`.
+model. Checked AI commentary is attached only when presenting or exporting a result.
 """
 
 from __future__ import annotations
@@ -31,7 +30,7 @@ from ipo_note.config.models import Board
 from ipo_note.policy.engine import ComplianceResult, PolicyContext, evaluate_policy
 from ipo_note.reconcile.engine import ReconciliationReport, reconcile
 from ipo_note.reconcile.reference import ReferenceSet
-from ipo_note.llm.types import Narrative
+from ipo_note.llm.types import AIChecks, Narrative
 from ipo_note.records import (
     BuildClass,
     DocType,
@@ -92,6 +91,7 @@ class RunResult:
     fingerprint: str  # profile, facts, calculations, policy result and findings: same inputs, same value
     reconciliation: ReconciliationReport | None = None  # against the bank's own working, note and deck, when supplied
     narrative: Narrative | None = None  # a model's summary from public facts, figures checked; not in the fingerprint
+    ai_checks: AIChecks | None = None  # advisory only, also outside the fingerprint
 
 
 # ------------------------------------------------------------------------------------------ extraction
@@ -209,6 +209,8 @@ def write_outputs(result: RunResult, folder: Path) -> list[Path]:
         "metrics.json": [m.model_dump(mode="json") for m in result.calc.metrics.values()],
         "checks.json": [k.model_dump(mode="json") for k in result.calc.checks.values()],
     }
+    if result.ai_checks is not None:
+        files["ai_checks.json"] = result.ai_checks.model_dump(mode="json")
     if result.reconciliation is not None:
         recon = result.reconciliation
         files["run.json"]["reconciliation"] = {"headline": recon.headline, "by_kind": recon.by_kind,

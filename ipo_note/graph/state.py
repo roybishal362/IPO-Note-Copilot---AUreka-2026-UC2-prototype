@@ -47,6 +47,7 @@ class RunValues(TypedDict, total=False):
     makers: list[str]  # who decided something in this run: they may not check or approve it
     signoff: dict[str, Any]  # prepared, checked, approved: who, when, which bundle
     narrative: dict[str, Any] | None  # the model's checked summary (ipo_note.llm.types.Narrative), if one was drafted
+    ai_checks: dict[str, Any] | None  # checked, advisory output only, absent in old checkpoints
     returns: list[dict[str, Any]]
     approved: bool
     timeline: Annotated[list[dict[str, Any]], operator.add]
