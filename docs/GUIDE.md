@@ -136,7 +136,7 @@ Go to **IC note**. Every line carries a label:
 * **F**: a fact, with its source (click the number to open the page and line).
 * **C**: a calculation (a live formula in the Excel working).
 * **R**: a reviewer's entry.
-* **AI**: the parts a model drafted: In brief and Key risks for the committee (only when the AI steps is on; see section 5).
+* **AI**: the parts a model drafted: In brief and Key risks for the committee (only when the AI steps are on; see section 5).
 
 ![The IC note](screens/06-note.png)
 
