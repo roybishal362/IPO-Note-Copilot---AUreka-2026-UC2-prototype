@@ -185,3 +185,38 @@ def test_g2_return_reuses_reader_after_g1_decisions(rig, monkeypatch):
     view = g1_view(rig.values(), rig.rt)
     assert view["can_complete"] and view["ai_cross_checks"][0]["ai"]["quote"] == OTHER
     assert len(entries(rig, AuditAction.MODEL_CALL)) == 1
+
+
+def test_public_demo_contract_and_heading(tmp_path):
+    """All twelve independently specified readings agree, even with the BRLM heading in the answer."""
+    from ipo_note.graph.runtime import ingest_pack
+    from ipo_note.pipeline import extract_pack
+    from ipo_note.settings import REPO_ROOT
+
+    pack = REPO_ROOT/"samples/packs/demo-optics"
+    records = ingest_pack(pack, tmp_path, tmp_path)
+    docs, problems = extract_pack(records, pack, tmp_path)
+    result = assemble(docs, load_profile(Settings()), records=records, problems=problems)
+    pages = reader.cited_pages(result, records, pack)
+    names = "Book Running Lead Managers Demo Capital Limited and Sample Securities Limited"
+    period = "Issue Period 02-Nov-2026 to 04-Nov-2026"
+    samples = [
+        ("lot", "B", "36", "Bid Lot 36"),
+        ("band", "B", "390 to 410", "Price Range Rs. 390 to Rs. 410"),
+        ("size", "C", "4206000", "Total Issue Size (1+2+3+4) 42,06,000"),
+        ("fresh", "D", "2000000", "Fresh Issue(1) Up to 2,000,000"),
+        ("ofs", "D", "4000000", "Offer for Sale(2) Up to 4,000,000"),
+        ("anchor", "C", "1794000", "Anchor portion of 17,94,000"),
+        ("qib", "C", "1196000", "QIB Not more than 11,96,000"),
+        ("nib", "C", "897000", "NIB (Total) Not less than 8,97,000"),
+        ("retail", "C", "2093000", "Retail Not less than 20,93,000"),
+        ("open", "A", "02-Nov-2026", period),
+        ("close", "A", "04-Nov-2026", period),
+        ("brlms", "B", names, names),
+    ]
+    rows = [dict(field=k, page=p, value=v, quote=q) for k, p, v, q in samples]
+    report = reader.check_fields(rows, result, pages)
+    assert not report.dropped
+    assert report.count("agree") == 12
+    assert report.count("differs") == 0
+    assert report.fields[-1].ai.value == "Demo Capital Limited and Sample Securities Limited"
