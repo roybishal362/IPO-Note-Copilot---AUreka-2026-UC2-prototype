@@ -229,11 +229,26 @@ class _Note(WordDoc):
 # ------------------------------------------------------------------------------------------- sections
 
 
+# The status box takes the colour of the policy outcome, not of the findings: a breach reads red even when nothing
+# blocks the note itself.
+_OUTCOME_FILL = {"eligible": "DFF0D8", "eligible_subject_to_conditions": "FFF2CC", "manual_review_required": "FCE5CD",
+                 "not_eligible_as_proposed": "F4CCCC", "blocked": "F4CCCC"}
+
+
+def _findings_line(r: RunResult) -> str:
+    """The findings in one line, as they stand in a note: the note is written only after the G1 review is complete,
+    so an open finding there is one the reviewer chose to leave open, not one still waiting for a reviewer."""
+    e = r.exception_summary
+    if e.blocking or not e.open:
+        return e.headline
+    return f"{e.open} finding(s) left open at review, each listed under Open findings; none blocks approval"
+
+
 def _banner(n: _Note) -> None:
     c, e = n.r.compliance.summary, n.r.exception_summary
-    colour = "DFF0D8" if e.can_approve else "F4CCCC"
-    n.table(None, [17.4], [[house(f"Status: {c.headline}")], [house(f"Findings: {e.headline}")]],
-            fills={(0, 0): colour, (1, 0): colour})
+    findings = "F4CCCC" if e.blocking else "FFF2CC" if e.open else "DFF0D8"
+    n.table(None, [17.4], [[house(f"Status: {c.headline}")], [house(f"Findings: {_findings_line(n.r)}")]],
+            fills={(0, 0): _OUTCOME_FILL.get(c.outcome, "FCE5CD"), (1, 0): findings})
     for line in (c.strictest_condition, c.ceiling):
         if line:
             n.para(house(line[:1].upper() + line[1:]), italic=True, size=8.5)
@@ -400,7 +415,7 @@ def _points(n: _Note) -> None:
         points.append(("C", f"At the cap the issue is priced at {times(pe)} earnings, against a listed-peer median of "
                             f"{times(median)}: a {'premium' if premium >= 0 else 'discount'} of {percent(abs(premium))}."))
     points.append(("C", house(f"Policy tests: {n.r.compliance.summary.headline.rstrip('.')}.")))
-    points.append(("C", house(f"Findings: {n.r.exception_summary.headline.rstrip('.')}.")))
+    points.append(("C", house(f"Findings: {_findings_line(n.r).rstrip('.')}.")))
     mf, insurers = n.num("anchor.mf_pct"), n.num("anchor.insurance_pct")
     if mf is not None or insurers is not None:
         points.append(("F", f"Anchor book: mutual funds took {percent(mf)} and insurers {percent(insurers)} of the "

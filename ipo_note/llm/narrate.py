@@ -46,6 +46,9 @@ _TEXT_FACTS = (("Company", "rhp.company_name", 200), ("Promoters", "rhp.promoter
                ("Book running lead managers", "issue.brlms", 300), ("Listing", "rhp.listing_exchanges", 200),
                ("Objects of the offer", "rhp.objects", 500))
 MIN_FACTS = 4
+# Models often write non-breaking hyphens (U+2010, U+2011); the note keeps plain ones so a search for "post-issue"
+# finds the line. Non-breaking spaces need nothing: str.split() already treats them as spaces.
+_PLAIN = str.maketrans({"\u2010": "-", "\u2011": "-"})
 
 
 @dataclass(frozen=True)
@@ -153,7 +156,7 @@ def narrate(result: RunResult, *, gateway: ModelGateway, client: GroqClient | No
         return NarrateOutcome(None, "failed", str(exc), approval.model_id)
     gateway.record(approval, answer.input_tokens, answer.output_tokens)
     spent = {"model_id": approval.model_id, "input_tokens": answer.input_tokens, "output_tokens": answer.output_tokens}
-    text = " ".join(answer.text.split())
+    text = " ".join(answer.text.translate(_PLAIN).split())
     allowed = set().union(*(figures(i.text) for i in inputs))
     unsupported = tuple(sorted(figures(text) - allowed))
     words = len(text.split())

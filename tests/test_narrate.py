@@ -80,6 +80,13 @@ def test_a_draft_whose_figures_are_all_in_the_facts_is_used_and_metered(tmp_path
     assert "all 4 figures" in out.timeline()
 
 
+def test_a_drafts_non_breaking_hyphens_and_spaces_become_plain_so_the_note_can_be_searched(tmp_path, facts):
+    client = StubClient("Example Optics Limited\u2019s post\u2011issue offer: lots of\u00a0142 at \u20b9100 to \u20b9105.")
+    out = nar.narrate(None, gateway=_gateway(tmp_path), client=client)  # type: ignore[arg-type]
+    assert out.narrative is not None
+    assert out.narrative.text == "Example Optics Limited\u2019s post-issue offer: lots of 142 at \u20b9100 to \u20b9105."
+
+
 @pytest.mark.parametrize("text, reason", [
     ("Example Optics Limited raises ₹1,300 crore at ₹105 a share.", "not in the facts"),
     ("Example Optics Limited is priced at ₹100 to ₹105; we recommend subscribing.", "advice"),

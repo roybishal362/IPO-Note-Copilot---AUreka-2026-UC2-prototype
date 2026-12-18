@@ -31,7 +31,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useLedger, useRunStatus } from "@/lib/hooks";
+import { useLedger, usePolicy, useRunStatus } from "@/lib/hooks";
 import { ROLE, RUN_STATUS, stageIndex } from "@/lib/labels";
 import { useSession } from "@/lib/session";
 
@@ -295,12 +295,31 @@ function TopBar() {
         <Pill tone="muted" dot={false} title="Synthetic policy, synthetic bank figures, public synthetic documents">
           <FileSearch className="size-3" /> Demo profile
         </Pill>
-        <Pill tone="neutral" title="No language model is called. Every figure is read and checked by code.">
-          Model use: off
-        </Pill>
+        <ModelPill />
         <UserMenu />
       </div>
     </header>
+  );
+}
+
+const PROVIDER: Record<string, string> = { groq: "Groq", bedrock: "Amazon Bedrock" };
+
+/** What this machine's API actually runs: model use off, or the narrator's provider. Nothing until it is known. */
+function ModelPill() {
+  const { data } = usePolicy();
+  if (!data) return null;
+  const mode = data.model.mode;
+  if (mode === "off") {
+    return (
+      <Pill tone="neutral" title="No language model is called. Every figure is read and checked by code.">
+        Model use: off
+      </Pill>
+    );
+  }
+  return (
+    <Pill tone="teal" title="One step uses a model: the narrator drafts the note's In brief line from public facts only, and every figure in it is checked against them. All figures are read and checked by code.">
+      Narrator: {PROVIDER[mode] ?? mode}
+    </Pill>
   );
 }
 
