@@ -23,7 +23,7 @@ from ipo_note.graph.runtime import Runtime, fields_to_json
 from ipo_note.graph.state import Event, RunValues, stamp
 from ipo_note.llm import reader, risks
 from ipo_note.llm.checks import checked_call, enabled
-from ipo_note.llm.narrate import figures
+from ipo_note.llm.narrate import figures, public_facts
 from ipo_note.llm.types import AIChecks, RiskBrief
 from ipo_note.pipeline import PipelineError, RunResult
 from ipo_note.render.note import AuditStamp
@@ -130,7 +130,7 @@ def make_nodes(rt: Runtime) -> dict[str, Node]:
         if previous and previous["fingerprint"] == result.fingerprint and previous.get("risks"):
             return RiskBrief.model_validate(previous["risks"])
         inputs, evidence = risks.risk_inputs(result)
-        allowed = set().union(*(figures(i.text) for i in inputs[:len(inputs) - len(evidence)]))
+        allowed = set().union(*(figures(i.text) for i in public_facts(result)))
         brief, detail = checked_call(
             settings=rt.settings, profile=rt.profile, spend_file=rt.root / "spend.jsonl", run_id=state["run_id"],
             role=ModelRole.RISK_BRIEF, system=risks.SYSTEM, inputs=inputs, key="bullets", cap=1500,

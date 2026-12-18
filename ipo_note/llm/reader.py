@@ -52,13 +52,15 @@ SYSTEM = (
     "and value), value (ONLY the requested data, never a label, currency symbol or unit). "
     'Format example unrelated to this IPO: {"fields":[{"field":"lot","page":"Z","quote":"Bid Lot 88 Equity '
     'Shares","value":"88"}]}. Do not copy the example. Never repeat the quote as the value. '
-    "For each of these eight fields the value must be a SINGLE NUMBER in shares: "
-    "lot = Bid Lot, size = Total Issue Size row in category table after excluding anchors, "
-    "fresh = Fresh Issue in THE OFFER, ofs = Offer for Sale in THE OFFER, anchor = Anchor portion, "
-    "qib = QIB excluding anchors, nib = NIB (Total), retail = Retail. "
-    "For band give the two Price Range numbers as 'low to high' without Rs. "
-    "For open and close give one DD-Mon-YYYY date each, from Issue Period. "
-    "For brlms give the full names after Book Running Lead Managers, excluding that heading. "
+    "Work through the pages in order. Copy each share count verbatim WITH ALL COMMAS as the value. "
+    "In Issue Period extract open and close as two separate DD-Mon-YYYY dates. "
+    "In Price Range extract band as 'low to high' without Rs. Extract lot from Bid Lot. "
+    "For brlms quote from Book Running Lead Managers to just before Sponsor Bank. The value is only the "
+    "company names joined exactly as printed, retaining the word and. "
+    "In the Main Category table extract qib (QIB excluding anchors), anchor (quote the exact phrase beginning "
+    "Anchor portion of inside the QIB row), nib (NIB Total), retail (Retail) and size (read the number immediately "
+    "AFTER the closing parenthesis in the Total Issue Size row, quote the entire row). "
+    "In THE OFFER extract fresh (Fresh Issue) and ofs (Offer for Sale) counts. "
     "Omit a missing field. Output only JSON."
 )
 

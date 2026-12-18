@@ -74,4 +74,6 @@ def _error_type(response: httpx.Response) -> str | None:
     except (ValueError, AttributeError):
         return None
     value = error.get("type") or error.get("code") if isinstance(error, dict) else None
-    return str(value)[:60] if value else None
+    if value in ("invalid_request_error", "rate_limit_exceeded", "server_error"):
+        return str(value)
+    return None

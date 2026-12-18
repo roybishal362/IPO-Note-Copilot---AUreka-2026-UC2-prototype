@@ -156,3 +156,23 @@ def test_risk_call_metered_and_cached(rig, monkeypatch):
     node({**state, **update})
     assert len(requests) == 1 and requests[0]["max_completion_tokens"] == 1500
     assert entries(rig, AuditAction.MODEL_CALL)[0].detail["reasoning_tokens"] == 20
+
+
+@pytest.mark.parametrize("kind", ["timeout", "429", "http", "envelope", "empty"])
+def test_ai_failure_narrator(rig, monkeypatch, kind):
+    """The existing narrator also records provider and empty-answer failures once at the audit boundary."""
+    rig.rt.settings = rig.rt.settings.model_copy(update={"ai_risks": False})
+    rig.rt._narrator = None
+    monkeypatch.setattr(httpx.Client, "post", lambda *a, **kw: response(kind, VALID))
+    update = make_nodes(rig.rt)["narrate"](rig.values())
+    assert update["narrative"] is None and "ai_checks" not in update
+    calls = entries(rig, AuditAction.MODEL_CALL)
+    assert len(calls) == 1 and calls[0].detail["status"] == "failed"
+    assert calls[0].detail["reason"] and calls[0].subject == "narrator"
+
+
+def test_no_untrusted_error_text_in_audit(rig, monkeypatch):
+    fake = httpx.Response(429, json={"error": {"type": "untrusted text\nsecond line"}})
+    monkeypatch.setattr(httpx.Client, "post", lambda *a, **kw: fake)
+    make_nodes(rig.rt)["narrate"](rig.values())
+    assert entries(rig, AuditAction.MODEL_CALL)[0].detail["reason"] == "Groq answered HTTP 429"
