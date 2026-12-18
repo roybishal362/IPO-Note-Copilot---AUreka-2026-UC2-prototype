@@ -39,7 +39,7 @@ class GroqClient:
         return "GroqClient(key=<hidden>)"
 
     def complete(self, *, model_id: str, system: str, user: str, max_tokens: int,
-                 schema: dict[str, Any] | None = None) -> Completion:
+                 schema: dict[str, Any] | None = None, schema_name: str = "response") -> Completion:
         body: dict[str, Any] = {
             "model": model_id,
             "temperature": 0,
@@ -49,7 +49,7 @@ class GroqClient:
         }
         if schema is not None:
             body["response_format"] = {"type": "json_schema", "json_schema": {
-                "name": "issue_terms", "strict": True, "schema": schema}}
+                "name": schema_name, "strict": True, "schema": schema}}
         headers = {"Authorization": f"Bearer {self._key}", "User-Agent": USER_AGENT}
         try:
             response = self._http.post(URL, json=body, headers=headers)

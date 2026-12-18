@@ -158,6 +158,30 @@ def test_risk_call_metered_and_cached(rig, monkeypatch):
     assert entries(rig, AuditAction.MODEL_CALL)[0].detail["reasoning_tokens"] == 20
 
 
+def test_strict_risk_request_still_checks_each_quote(rig, monkeypatch):
+    """A structurally valid answer may include a fabricated quotation. Reject only that bullet."""
+    sent = []
+
+    def post(*args, **kwargs):
+        sent.append(kwargs["json"])
+        false_quote = dict(BULLET, quote="this passage does not occur")
+        return response("ok", json.dumps({"bullets": [false_quote, BULLET]}))
+
+    monkeypatch.setattr(httpx.Client, "post", post)
+    update = make_nodes(rig.rt)["narrate"](rig.values())
+    fmt = sent[0]["response_format"]["json_schema"]
+    assert fmt["strict"] and fmt["name"] == "risk_brief"
+    schema = fmt["schema"]
+    assert schema["required"] == ["bullets"] and not schema["additionalProperties"]
+    item = schema["properties"]["bullets"]["items"]
+    assert set(item["required"]) == {"text", "risk_ids", "quote"} and not item["additionalProperties"]
+    assert item["properties"]["risk_ids"]["items"]["type"] == "integer"
+    brief = update["ai_checks"]["risks"]
+    assert len(brief["bullets"]) == 1 and brief["dropped"] == ["quote not found"]
+    detail = entries(rig, AuditAction.MODEL_CALL)[0].detail
+    assert detail["accepted"] == detail["dropped"] == 1
+
+
 @pytest.mark.parametrize("kind", ["timeout", "429", "http", "envelope", "empty"])
 def test_ai_failure_narrator(rig, monkeypatch, kind):
     """The existing narrator also records provider and empty-answer failures once at the audit boundary."""

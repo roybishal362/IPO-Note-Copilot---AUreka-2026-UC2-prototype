@@ -111,7 +111,8 @@ def make_nodes(rt: Runtime) -> dict[str, Node]:
         report, detail = checked_call(
             settings=rt.settings, profile=rt.profile, spend_file=rt.root / "spend.jsonl", run_id=state["run_id"],
             role=ModelRole.SECOND_READER, system=reader.SYSTEM, inputs=reader.page_inputs(pages), key="fields",
-            cap=3000, schema=reader.SCHEMA, validate=lambda rows: reader.check_fields(rows, result, pages))
+            cap=3000, schema=reader.SCHEMA, schema_name="issue_terms",
+            validate=lambda rows: reader.check_fields(rows, result, pages))
         if report is not None:
             detail.update(agree=report.count("agree"), differs=report.count("differs"),
                           proposed=report.count("proposed"), dropped=len(report.dropped))
@@ -135,6 +136,7 @@ def make_nodes(rt: Runtime) -> dict[str, Node]:
         brief, detail = checked_call(
             settings=rt.settings, profile=rt.profile, spend_file=rt.root / "spend.jsonl", run_id=state["run_id"],
             role=ModelRole.RISK_BRIEF, system=risks.SYSTEM, inputs=inputs, key="bullets", cap=1500,
+            schema=risks.SCHEMA, schema_name="risk_brief",
             validate=lambda rows: risks.check_risks(rows, evidence, allowed))
         if brief is not None:
             detail.update(accepted=len(brief.bullets), dropped=len(brief.dropped))

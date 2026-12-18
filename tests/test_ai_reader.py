@@ -167,6 +167,22 @@ def test_flag_off_no_state_no_call(rig, monkeypatch, tmp_path):
     assert make_nodes(rig.rt)["second_read"](rig.values()) == {}
 
 
+def test_unavailable_pages_retire_stale_result(rig, monkeypatch):
+    """A changed fingerprint and unreadable PDF must clear earlier checks without a provider call."""
+    rig.rt.settings = rig.rt.settings.model_copy(update={"ai_second_reader": False})
+    to_g1(rig)
+    rig.rt.settings = rig.rt.settings.model_copy(update={"ai_second_reader": True})
+
+    def unavailable(*args):
+        raise OSError("fixture removed")
+
+    monkeypatch.setattr(reader, "cited_pages", unavailable)
+    monkeypatch.setattr(httpx.Client, "post", lambda *a, **kw: pytest.fail("no pages to send"))
+    prior = {"fingerprint": "previous", "second_reader": {"fields": [], "dropped": {}}}
+    update = make_nodes(rig.rt)["second_read"]({**rig.values(), "ai_checks": prior})
+    assert update["ai_checks"] is None and not entries(rig, AuditAction.MODEL_CALL)
+
+
 def test_g2_return_reuses_reader_after_g1_decisions(rig, monkeypatch):
     """A verified difference is visible before G1, does not block review and survives a return without another call."""
     requests = []
@@ -240,6 +256,7 @@ def test_strict_reader_request_and_unverified_slot(rig, monkeypatch):
     monkeypatch.setattr(httpx.Client, "post", post)
     to_g1(rig)
     fmt = sent[0]["response_format"]["json_schema"]
+    assert fmt["name"] == "issue_terms"
     assert fmt["strict"] and fmt["schema"]["properties"]["fields"]["required"] == list(reader.TERMS)
     report = rig.values()["ai_checks"]["second_reader"]
     assert len(report["fields"]) == 1 and report["fields"][0]["status"] == "agree"
