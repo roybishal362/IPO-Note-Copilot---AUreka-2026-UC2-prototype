@@ -200,3 +200,33 @@ def test_no_untrusted_error_text_in_audit(rig, monkeypatch):
     monkeypatch.setattr(httpx.Client, "post", lambda *a, **kw: fake)
     make_nodes(rig.rt)["narrate"](rig.values())
     assert entries(rig, AuditAction.MODEL_CALL)[0].detail["reason"] == "Groq answered HTTP 429"
+
+
+@pytest.mark.parametrize("claim", [
+    "Losing a key customer could reduce revenue and threaten the ability to service debt.",
+    "Losing a key customer could reduce revenue and weaken cash flow.",
+    "Losing a key customer could squeeze margins and make borrowing repayment harder.",
+    "Losing a key customer could delay the rollout of a new coating line.",
+])
+def test_unstated_financial_claim_is_dropped(result, claim):
+    _, evidence = risk_inputs(result)
+    brief = check_risks([{**BULLET, "text": claim}], evidence, set())
+    assert not brief.bullets
+    assert brief.dropped == ("unsupported claim",)
+
+
+def test_consequence_the_risk_states_is_kept(result):
+    _, evidence = risk_inputs(result)
+    text = "Losing one of the few customers behind a large share of revenue could cut sales sharply."
+    brief = check_risks([{**BULLET, "text": text}], evidence, set())
+    assert [b.text for b in brief.bullets] == [text]
+
+
+def test_a_risk_already_covered_gets_no_second_bullet(result):
+    _, evidence = risk_inputs(result)
+    second = next(i for i in evidence if i != 1)
+    pair = {"text": "Both risks together could hurt sales.", "risk_ids": [1, second], "quote": BULLET["quote"]}
+    alone = {**BULLET, "text": "Losing a customer could hurt sales."}
+    brief = check_risks([alone, pair, BULLET], evidence, set())
+    assert [b.text for b in brief.bullets] == [pair["text"]]
+    assert brief.dropped == ("repeats a risk already covered", "repeats a risk already covered")

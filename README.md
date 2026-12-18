@@ -53,9 +53,18 @@ flowchart LR
 
 ## How AI is used, and how it is held
 
-The model writes words; it is never trusted with a number. In this build one step uses a model, the **narrator**,
-which drafts the note's "In brief" paragraph. Everything that decides anything (extraction, arithmetic, policy tests,
-findings) is code that gives the same answer for the same inputs, so a committee can re-check it.
+The model writes words and reads a second time; it is never trusted with a number. In this build three steps use a
+model, all from public documents only:
+
+* the **second reader** reads 12 key issue terms again from the pages code cited, without seeing code's values, so
+  each term is confirmed by two independent readers; a difference goes to the reviewer at G1 and never changes a value;
+* the **narrator** drafts the note's "In brief" paragraph;
+* the **risk brief** condenses the issuer's risk factors into a short committee brief, each point tied to the risk
+  factors it rests on.
+
+Everything that decides anything (extraction, arithmetic, policy tests, findings) is code that gives the same answer
+for the same inputs, so a committee can re-check it. The model results are kept outside the run's fingerprint:
+switching them on or off never changes a figure, a policy result or a finding (tested, and checked on live runs).
 
 Every model call passes the **model gateway** ([ipo_note/guard/router.py](ipo_note/guard/router.py)) first:
 
@@ -68,18 +77,30 @@ Every model call passes the **model gateway** ([ipo_note/guard/router.py](ipo_no
 4. **Protected values.** The prompt is scanned for the bank's own figures and a private list of canary strings.
 5. **Caps.** Calls per role and per run, tokens per run, a daily spend cap and a hard stop, kept in an append-only log.
 
-Then the narrator ([ipo_note/llm/narrate.py](ipo_note/llm/narrate.py)) checks the answer: every figure in it must
-appear among the facts it was given (commas and leading or trailing zeros aside); it must not give advice; it must not contain a protected
-value. A draft that fails any check is dropped whole, the note keeps the issuer's own words, and the call (model,
-tokens, outcome, any figure that was not in the facts) is written to the audit trail.
+Then code checks every answer before it is used:
+
+* **Narrator** ([ipo_note/llm/narrate.py](ipo_note/llm/narrate.py)): every figure must appear among the facts it was
+  given (commas and leading or trailing zeros aside); no advice; no protected value.
+* **Second reader** ([ipo_note/llm/reader.py](ipo_note/llm/reader.py)): its quote must be on the page it cites and its
+  value must appear in that quote, or the reading is dropped; it is then compared with code's value.
+* **Risk brief** ([ipo_note/llm/risks.py](ipo_note/llm/risks.py)): each point must copy a phrase, word for word, from a
+  risk factor it cites; use no figure that is not in them; name no consequence (debt, cash flow, margins, a new
+  project...) the cited risk factors do not state; and not repeat a risk another point already covers.
+
+Anything that fails a check is dropped and counted, a model failure leaves the run exactly as it would be without
+the model, and every call (model, tokens, outcome) is written to the audit trail.
 
 **Providers.** The public demo uses Groq (`openai/gpt-oss-120b`) on its free plan. The bank's production path is Amazon
 Bedrock in the bank's own AWS account (Mumbai region), behind the same gateway. Only the narrator is configured here;
-the other roles (field agent, vision reader, verifier, anchor classifier) are defined, gated and budgeted, but stay
-switched off until their model ids are verified.
+the narrator, second reader and risk brief are configured here (`IPO_NOTE_AI_SECOND_READER` and `IPO_NOTE_AI_RISKS`
+switch the last two); the other roles (field agent, vision reader, verifier, anchor classifier) are defined, gated and
+budgeted, but stay switched off until their model ids are verified.
 
-Measured on the demo pack (18 December 2026): one call, 414 tokens in and 280 out, about a second, all 10 figures
-in the draft found among the facts. The line as the approver sees it:
+Measured on the demo pack (19 December 2026, final code, Excel on, two live runs): three calls per run. The second
+reader agreed with code on 11 of 12 terms in both runs, differed on none, and its anchor-portion reading was dropped
+because its own quote did not support the value. The risk brief kept 2 checked points per run (one repeat dropped).
+The narrator: 414 tokens in, about 280 out, all 10 figures found among the facts. A whole run, start to approval with
+the scripted reviewer steps, took about 52 seconds. The In brief line as the approver sees it:
 
 ![The In brief line in an approved note: drafted by the narrator, labelled AI, with the model and the figure check stated](docs/screens/06b-note-brief.png)
 
@@ -164,7 +185,7 @@ recalculates both workbooks and every formula cell is compared with the engine's
 the version. Word also writes PDFs, so a version has 11 files instead of 9. On 18 December 2026 this ran on the demo
 pack with no disagreements and took about 20 seconds.
 
-**Tests:** `.venv/Scripts/python -m pytest` runs 782 tests (all passing on 18 December 2026). None calls a model: the Groq client is tested with a
+**Tests:** `.venv/Scripts/python -m pytest` runs 840 tests (all passing on 19 December 2026). None calls a model: the Groq client is tested with a
 mock transport. Tests that need the private data pack skip themselves on a fresh clone.
 
 The demo pack in `samples/packs/demo-optics/` is generated by `samples/make_demo_pack.py` from the same texts the tests

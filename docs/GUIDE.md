@@ -169,14 +169,22 @@ carries the hash of the one before and is signed with the desk's key. **Verify a
 
 **Policy & parameters** shows every rule with its clause, the limits in rupees today, and what a model may see.
 
-## 5. Switch on the AI summary (optional)
+## 5. Switch on the AI steps (optional)
 
-The AI summary drafts the note's **In brief** paragraph from public facts only. Every figure in the draft is checked
-against those facts. If any check fails, the draft is dropped and the note keeps the issuer's own words.
+Three AI steps use public documents only, and code checks each answer before it is used:
+
+* a **second reader** reads 12 key issue terms again and confirms or questions code's values (shown at G1 under
+  **AI cross-check** only if it differs; it never changes a value);
+* the **In brief** paragraph: every figure is checked against the facts;
+* a **risk brief** for the committee: each point quotes the risk factors it cites and may not add a consequence they
+  do not state.
+
+If a check fails, that answer is dropped and the note keeps the issuer's own words.
 
 1. Create a free API key at [console.groq.com](https://console.groq.com/keys).
 2. Open `.env` in the project folder. Paste the key after `GROQ_API_KEY=` and change the mode line to
-   `IPO_NOTE_LLM_MODE=groq`.
+   `IPO_NOTE_LLM_MODE=groq`. The lines `IPO_NOTE_AI_SECOND_READER=on` and `IPO_NOTE_AI_RISKS=on` (already in
+   `.env.example`) switch on the other two steps; if your `.env` is older, add them.
 3. Stop the API (Ctrl+C in terminal 1) and start it again.
 
 The top right of the desk now shows **Narrator: Groq**. Run a new IPO through gate G1: the note's executive summary
@@ -185,7 +193,9 @@ records the call: model, tokens and outcome.
 
 ![The In brief line, labelled AI](screens/06b-note-brief.png)
 
-Only the demo pack's public, synthetic facts are sent (about 400 tokens per note). To switch it off again, set
+The note also gets a **Key risks for the committee** section, and the version gains an `ai_checks.json` file with
+what the second reader found. Only the demo pack's public, synthetic text is sent (three calls, about 5,000 tokens per
+run). To switch it off again, set
 `IPO_NOTE_LLM_MODE=off`.
 
 ## 6. The Excel check (optional, Windows with Microsoft Office)
@@ -205,7 +215,7 @@ any cell disagrees, the version is refused. Word also makes PDF copies of the no
 .venv/Scripts/python -m pytest
 ```
 
-782 tests. On a fresh download, 14 of them skip themselves because they need the bank's private data pack. No test
+840 tests. On a fresh download, 14 of them skip themselves because they need the bank's private data pack. No test
 calls a model.
 
 ## 8. If something goes wrong
