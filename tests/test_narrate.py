@@ -132,10 +132,16 @@ def test_only_facts_from_public_documents_reach_the_prompt():
     # the note shows a checked draft with the AI label, and nothing when there is none
     text = "Example Optics Limited is the issuer."
     drafted = replace(result, narrative=nar.Narrative(text, "openai/gpt-oss-120b", "0" * 64, 0, "2026-12-18T10:00:00"))
-    body = "\n".join(c.text for t in build_note(drafted).tables for r in t.rows for c in r.cells)
+    doc = build_note(drafted)
+    body = "\n".join(c.text for t in doc.tables for r in t.rows for c in r.cells)
     assert text in body and "Drafted by openai/gpt-oss-120b" in body
-    plain = "\n".join(c.text for t in build_note(result).tables for r in t.rows for c in r.cells)
+    # the annex says the same thing as the table: never "no model wrote anything" beside a paragraph a model wrote
+    annex = "\n".join(p.text for p in doc.paragraphs)
+    assert "drafted by a language model" in annex and "No language model has written" not in annex
+    plain_doc = build_note(result)
+    plain = "\n".join(c.text for t in plain_doc.tables for r in t.rows for c in r.cells)
     assert "In brief" not in plain
+    assert "No language model has written" in "\n".join(p.text for p in plain_doc.paragraphs)
 
 
 def test_the_groq_client_sends_the_key_only_in_the_header_and_reads_the_usage():

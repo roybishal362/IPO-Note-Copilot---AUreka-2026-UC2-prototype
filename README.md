@@ -12,6 +12,9 @@ named person at one of three gates. Every step and every decision lands in a tam
 
 ![The IPO runs desk](docs/screens/01-runs.png)
 
+**New here?** The [setup and walkthrough guide](docs/GUIDE.md) takes you from a fresh machine to an approved IC note,
+one screen at a time, with a screenshot for each step (about 10 minutes to set up and 10 to walk through).
+
 ## What it does
 
 ```mermaid
@@ -126,6 +129,8 @@ flowchart LR
 
 ## Run it
 
+The same steps, explained one at a time with screenshots: [docs/GUIDE.md](docs/GUIDE.md).
+
 Needs Python 3.12 and Node.js 20 or later. Commands are for Windows (Git Bash or PowerShell); on macOS or Linux use
 `.venv/bin/` instead of `.venv/Scripts/`.
 
@@ -153,6 +158,11 @@ G0 and G1, **Asha** prepares, **Ravi** checks and **Meera** approves at G2, and 
 
 **To let the narrator use Groq:** create a key at console.groq.com, put it after `GROQ_API_KEY=` in `.env`, and set
 `IPO_NOTE_LLM_MODE=groq`. Only the demo pack's public, synthetic facts are sent.
+
+**With Microsoft Excel and Word (Windows):** start the API without `--no-excel`. Before a version is sealed, Excel
+recalculates both workbooks and every formula cell is compared with the engine's value; a single disagreement fails
+the version. Word also writes PDFs, so a version has 11 files instead of 9. On 18 December 2026 this ran on the demo
+pack with no disagreements and took about 20 seconds.
 
 **Tests:** `.venv/Scripts/python -m pytest` runs 782 tests (all passing on 18 December 2026). None calls a model: the Groq client is tested with a
 mock transport. Tests that need the private data pack skip themselves on a fresh clone.

@@ -797,9 +797,15 @@ def _annex(n: _Note) -> None:
     if n.sources:
         n.table(["No.", "Fact", "Document and page"], [1.2, 6.6, 9.6],
                 [[str(s.number), s.key, s.where] for s in n.sources])
+    if n.r.narrative is not None:
+        model = ("One paragraph, In brief, was drafted by a language model from public facts and is labelled AI; every "
+                 "figure in it was checked against those facts. Every other narrative section quotes the offer "
+                 "document, cut at a sentence end.")
+    else:
+        model = ("No language model has written any text in this note: the narrative sections quote the offer "
+                 "document, cut at a sentence end.")
     n.para("Calculated figures are live formulas in the Working workbook issued with this note, which also lists the "
-           "inputs, formulas and the Excel recalculation check. No language model has written any text in this note: "
-           "the narrative sections quote the offer document, cut at a sentence end.", size=8.5, color=GREY)
+           f"inputs, formulas and the Excel recalculation check. {model}", size=8.5, color=GREY)
 
 
 # --------------------------------------------------------------------------------------------- outputs
