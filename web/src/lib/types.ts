@@ -271,7 +271,21 @@ export interface ReviewerInputs {
   scenarios: string[];
 }
 
+interface ReadingSource {
+  value: string;
+  doc_id: string;
+  page: number;
+  quote: string;
+}
+
 export interface G1View {
+  ai_cross_checks?: {
+    field: string;
+    label: string;
+    status: "differs";
+    ai: ReadingSource;
+    code: ReadingSource;
+  }[];
   gate: "G1";
   token: string;
   /** an answer is being worked; this is the screen as it was */

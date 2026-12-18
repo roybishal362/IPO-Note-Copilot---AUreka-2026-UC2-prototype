@@ -256,7 +256,20 @@ def _metric_sheet(ws: Worksheet, layout: _Layout, metrics: list[CalculatedMetric
 def _sources_sheet(ws: Worksheet, layout: _Layout, cands: dict[str, Candidate], result: RunResult) -> None:
     _title(ws, "Sources and inputs", "Every blue cell is an input; change it and the working recalculates. "
                                      "Document inputs cite the page they were read from.")
-    _header(ws, 4, ["Reference", "Input", "Value", "Unit", "Kind", "Document", "Page", "Evidence", "Note"])
+    labels = ["Reference", "Input", "Value", "Unit", "Kind", "Document", "Page", "Evidence", "Note"]
+    confirmed: set[str] = set()
+    if result.ai_checks and result.ai_checks.second_reader:
+        from ipo_note.llm.reader import TERMS
+        from ipo_note.verify.facts import concept_of
+
+        labels.append("2nd reader: agrees")
+        ws.column_dimensions["J"].width = 22
+        for check in result.ai_checks.readings("agree"):
+            for key in TERMS[check.field].keys:
+                fact = result.facts.get(concept_of(key))
+                if fact and fact.chosen:
+                    confirmed.add(fact.chosen.ref)
+    _header(ws, 4, labels)
     for ref, inp in layout.input_rows:
         row = int(layout.input_cell[ref].rsplit("$", 1)[1])
         c = cands.get(ref)
@@ -265,6 +278,8 @@ def _sources_sheet(ws: Worksheet, layout: _Layout, cands: dict[str, Candidate], 
                 else "policy" if ref.startswith("policy.") else "derived")
         _text(ws, f"A{row}", ref, font=Font(color="777777", size=9))
         _text(ws, f"B{row}", inp.name)
+        if ref in confirmed:
+            _text(ws, f"J{row}", "Yes", font=Font(color=TEAL, bold=True))
         value = ws[f"C{row}"]
         value.value = float(inp.value) if isinstance(inp.value, Decimal) else str(inp.value)
         value.font, value.fill = Font(color="0000FF", bold=True), INPUT_FILL

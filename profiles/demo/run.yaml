@@ -32,6 +32,11 @@ llm:
       allowed_classes: [public]
       max_tokens: 600
       max_calls_per_run: 4
+    second_reader:
+      model_id: openai/gpt-oss-120b
+      allowed_classes: [public]
+      max_tokens: 3000
+      max_calls_per_run: 4
     risk_brief:
       model_id: openai/gpt-oss-120b
       allowed_classes: [public]

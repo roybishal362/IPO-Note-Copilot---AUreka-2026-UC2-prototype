@@ -189,6 +189,7 @@ export function FindingsScreen() {
       )}
 
       {v && <OutcomeBar view={v} runId={runId} />}
+      {v && <CrossChecks view={v} />}
 
       <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {ORDER.map((k) => {
@@ -336,6 +337,41 @@ export function FindingsScreen() {
 }
 
 // ------------------------------------------------------------------------------------------------ pieces
+
+function CrossChecks({ view }: { view: G1View }) {
+  const differences = view.ai_cross_checks;
+  if (!differences?.length) return null;
+  return (
+    <section aria-label="AI cross-check" className="panel mb-4 overflow-hidden border-teal-200">
+      <header className="flex flex-wrap items-center gap-2 bg-teal-50/60 px-4 py-2.5">
+        <h2 className="text-[14px] font-semibold text-teal-900">AI cross-check</h2>
+        <Pill tone="teal" dot={false}>Advisory only</Pill>
+        <span className="text-[12.5px] text-ink-2">
+          Compare both passages. The working keeps its value and review can continue.
+        </span>
+      </header>
+      {differences.map((item) => (
+        <div key={item.field} className="border-t border-line px-4 py-3">
+          <h3 className="mb-2 text-[13px] font-semibold text-ink">{item.label} differs</h3>
+          <div className="grid gap-3 md:grid-cols-2">
+            {([item.code, item.ai]).map((reading, i) => (
+              <div key={i} className="min-w-0 rounded-md border border-line bg-surface-2 px-3 py-2.5">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span className="eyebrow">{i === 0 ? "Working" : "AI reading"}</span>
+                  <strong className="num break-words text-[15px] text-ink">{reading.value}</strong>
+                  <span className="ml-auto text-[12px] text-ink-3">{reading.doc_id} · PDF p. {reading.page}</span>
+                </div>
+                <blockquote className="mt-1.5 break-words text-[13px] leading-relaxed text-ink-2">
+                  “{reading.quote}”
+                </blockquote>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
 
 function OutcomeBar({ view, runId }: { view: G1View; runId: string }) {
   const c = view.compliance;
@@ -703,7 +739,7 @@ function CompleteDialog({
   const ok = sure && (!needsNote || rationaleOk(note));
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[560px]">
+      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-[560px]">
         <DialogHeader>
           <DialogTitle>Complete the review</DialogTitle>
           <DialogDescription>
@@ -723,6 +759,7 @@ function CompleteDialog({
             </div>
           ))}
         </div>
+        <CrossChecks view={view} />
         {needsNote && (
           <Rationale
             value={note}

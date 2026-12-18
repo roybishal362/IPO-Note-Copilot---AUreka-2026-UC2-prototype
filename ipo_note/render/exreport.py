@@ -65,6 +65,21 @@ def _resolution_text(e: ExceptionRecord) -> str:
 # ------------------------------------------------------------------------------------------------ Excel
 
 
+def _cross_checks(result: RunResult) -> list[list[str]]:
+    """Keep the AI comparisons outside finding counts, decisions and approval formulas."""
+    rows = []
+    if result.ai_checks:
+        for field in result.ai_checks.readings("differs"):
+            if field.code:
+                rows.append([field.label, *(f"{s.value} ({s.doc_id}, PDF p. {s.page})\n“{s.quote}”"
+                                            for s in (field.code, field.ai))])
+    return rows
+
+
+_CROSS_LABELS = ["Issue term", "Working", "AI second reading"]
+_CROSS_TEXT = "Review both passages. Only the working value enters calculations. This does not block approval."
+
+
 def build_exception_workbook(result: RunResult) -> tuple[Workbook, list[FormulaCell]]:
     wb = Workbook()
     findings = wb.active
@@ -79,6 +94,14 @@ def build_exception_workbook(result: RunResult) -> tuple[Workbook, list[FormulaC
     formulas = _summary_sheet(summary, result, last)
     _options_sheet(options, exceptions)
     _resolutions_sheet(resolutions, exceptions)
+    if differences := _cross_checks(result):
+        sheet = wb.create_sheet("AI cross-check")
+        _title(sheet, "AI cross-check differs", _CROSS_TEXT)
+        _header(sheet, 3, _CROSS_LABELS)
+        _widths(sheet, [30, 64, 64])
+        for row, values in enumerate(differences, start=4):
+            for col, value in zip("ABC", values, strict=True):
+                _text(sheet, f"{col}{row}", value, alignment=Alignment(wrap_text=True, vertical="top"))
     for ws in wb.worksheets:
         ws.sheet_view.showGridLines = False
         ws.page_setup.orientation = "landscape"
@@ -310,6 +333,10 @@ def build_exception_doc(result: RunResult) -> DocxDocument:
     _decisions(n)
     _rest(n)
     _record(n)
+    if differences := _cross_checks(result):
+        n.heading("AI cross-check differs", upper=False)
+        n.para(_CROSS_TEXT, size=9, color=GREY)
+        n.table(_CROSS_LABELS, [3.4, 7.0, 7.0], differences, bold_first=True)
     _annex(n)
     n.doc.core_properties.title = f"Exception report · {result.inputs.company or 'issuer'}"
     return n.doc

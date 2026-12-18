@@ -211,6 +211,12 @@ def write_outputs(result: RunResult, folder: Path) -> list[Path]:
     }
     if result.ai_checks is not None:
         files["ai_checks.json"] = result.ai_checks.model_dump(mode="json")
+        if reader := result.ai_checks.second_reader:
+            files["metrics.json"].append({
+                "metric_id": "ai.second_reader.agree", "name": "Fields confirmed by two readers",
+                "basis": "common", "value": str(reader.count("agree")), "unit": "count",
+                "formula": "Count of checked agreements in ai_checks.json", "inputs": [], "status": "ok",
+                "note": "Advisory count only. Excluded from the calculation engine."})
     if result.reconciliation is not None:
         recon = result.reconciliation
         files["run.json"]["reconciliation"] = {"headline": recon.headline, "by_kind": recon.by_kind,

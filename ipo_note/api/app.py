@@ -399,7 +399,11 @@ def create_app(engine: RunEngine, directory: Directory, *, packs_root: Path | No
     @app.get("/api/policy")
     def policy_readout(session: Session = Depends(signed_in)) -> dict[str, Any]:
         """The rules, limits and approval routes as transcribed, the bank's figures and the model settings."""
-        return readouts.policy(rt.profile, rt.profile.effective_llm_mode(rt.settings), rt.clock().date())
+        result = readouts.policy(rt.profile, rt.profile.effective_llm_mode(rt.settings), rt.clock().date())
+        for role, active in (("risk_brief", rt.settings.ai_risks), ("second_reader", rt.settings.ai_second_reader)):
+            if not active:
+                result["model"]["roles"].pop(role, None)
+        return result
 
     # ------------------------------------------------------------------------------------------ the trail
 

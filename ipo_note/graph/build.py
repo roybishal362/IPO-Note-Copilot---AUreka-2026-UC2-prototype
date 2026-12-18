@@ -13,7 +13,7 @@ from ipo_note.graph.state import RunValues
 
 
 def build_graph(rt: Runtime, saver: BaseCheckpointSaver[Any]) -> Any:
-    """    ingest -> g0 -> extract -> fill -> assemble -> g1 -> narrate -> render -> g2 -> end
+    """    ingest -> g0 -> extract -> fill -> assemble -> second_read -> g1 -> narrate -> render -> g2 -> end
 
     g0 and g1 take answers until the gate is satisfied; g2 sends a returned run back through assemble to g1, so the
     working is read at the time of the new pass and the next render is the next version."""
@@ -26,7 +26,8 @@ def build_graph(rt: Runtime, saver: BaseCheckpointSaver[Any]) -> Any:
     graph.add_conditional_edges("g0", route_g0, {"g0": "g0", "extract": "extract"})
     graph.add_edge("extract", "fill")
     graph.add_edge("fill", "assemble")
-    graph.add_edge("assemble", "g1")
+    graph.add_edge("assemble", "second_read")
+    graph.add_edge("second_read", "g1")
     graph.add_conditional_edges("g1", route_g1, {"g1": "g1", "narrate": "narrate"})
     graph.add_edge("narrate", "render")
     graph.add_edge("render", "g2")

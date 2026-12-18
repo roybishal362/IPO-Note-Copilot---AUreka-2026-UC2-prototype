@@ -45,7 +45,9 @@ const ROLE: Record<string, string> = {
   vision_reader: "Reads tables on public pages",
   vision_verifier: "Checks what the reader found",
   anchor_classifier: "Sorts anchor investors",
-  narrator: "Drafts the note's prose",
+  narrator: "Drafts In brief",
+  risk_brief: "Summarises cited risks",
+  second_reader: "Cross-checks issue terms before review",
 };
 
 const MODE: Record<string, { label: string; tone: "muted" | "teal" | "navy" }> = {
@@ -421,9 +423,11 @@ function Model({ p }: { p: PolicyReadout }) {
         and restricted files are read by code on this machine only.
       </p>
       <p className="mb-3 text-[12.5px] text-ink-2">
-        One step uses a model: the narrator drafts the note&apos;s <span className="font-medium">In brief</span> line from public facts. The draft is
-        used only if every figure in it is among those facts, with no advice and no protected value; otherwise the note keeps the issuer&apos;s
-        own words. Each call is metered and written to the audit trail.
+        The narrator drafts <span className="font-medium">In brief</span> from public facts. Code checks figures
+        and rejects advice or protected values.{" "}
+        {m.roles.risk_brief && "The risk brief cites the prospectus and checks quotes and figures. "}
+        {m.roles.second_reader && "The second reader flags differences at G1. Its readings never enter calculations. "}
+        Each call is metered and recorded in the audit trail.
       </p>
       <table className="w-full text-[12px]">
         <thead>

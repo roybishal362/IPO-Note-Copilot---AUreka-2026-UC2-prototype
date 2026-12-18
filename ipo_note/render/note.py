@@ -309,6 +309,11 @@ def _summary(n: _Note) -> None:
         objects = _quoted(objects[:700].rsplit(" ", 1)[0] + " …" if cut else objects) + (
             " (the rest in the offer document)" if cut else "")
     rows.append(n.line("Objects of the offer", "F", objects or "", cite_key="rhp.objects"))
+    if r.ai_checks:
+        for item in r.ai_checks.readings("proposed"):
+            ai = item.ai
+            rows.append([item.label, "AI", f"AI-proposed, not used in calculations: {ai.value} "
+                         f"({ai.doc_id}, PDF p. {ai.page})"])
     n.table(["Item", "Label", "Detail"], [4.2, 1.3, 11.9], rows, bold_first=True)
 
 
@@ -813,6 +818,9 @@ def _annex(n: _Note) -> None:
         if checks.risks:
             parts.append("The AI risk brief cites the issuer's risk factors. Code checked each quote and figure."
                          if checks.risks.bullets else "No AI risk bullet passed the checks. The brief was omitted.")
+        if checks.second_reader:
+            parts.append("An AI second reader checked public pages. Its readings never enter the working. "
+                         "Any AI proposal is for review only.")
         model = " ".join(parts)
     elif n.r.narrative is not None:
         model = ("One paragraph, In brief, was drafted by a language model from public facts and is labelled AI; every "

@@ -308,11 +308,19 @@ const PROVIDER: Record<string, string> = { groq: "Groq", bedrock: "Amazon Bedroc
 function ModelPill() {
   const { data } = usePolicy();
   if (!data) return null;
-  const mode = data.model.mode;
+  const { mode, roles } = data.model;
   if (mode === "off") {
     return (
       <Pill tone="neutral" title="No language model is called. Every figure is read and checked by code.">
         Model use: off
+      </Pill>
+    );
+  }
+  if (roles.risk_brief || roles.second_reader) {
+    const parts = ["In brief", roles.risk_brief && "committee risks", roles.second_reader && "second reader"];
+    return (
+      <Pill tone="teal" title={`Enabled for public evidence only · ${parts.filter(Boolean).join(" · ")}`}>
+        AI · {PROVIDER[mode] ?? mode}
       </Pill>
     );
   }

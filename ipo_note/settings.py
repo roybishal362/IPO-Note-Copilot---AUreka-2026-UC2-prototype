@@ -74,6 +74,7 @@ class Settings(BaseModel):
     private_root: Path | None = None
     llm_mode: LLMMode = LLMMode.OFF
     ai_risks: bool = False
+    ai_second_reader: bool = False
     aws_profile: str = "aureka"
     aws_region: str = "ap-south-1"
     repo_root: Path = REPO_ROOT
@@ -171,6 +172,7 @@ def load_settings(env: dict[str, str] | None = None, *, dotenv_path: Path | None
         private_root=Path(root).expanduser() if root else None,
         llm_mode=llm_mode,
         ai_risks=pick_or("IPO_NOTE_AI_RISKS", "off").lower() in {"on", "true", "1", "yes"},
+        ai_second_reader=pick_or("IPO_NOTE_AI_SECOND_READER", "off").lower() in {"on", "true", "1", "yes"},
         aws_profile=pick_or("IPO_NOTE_AWS_PROFILE", "aureka"),
         aws_region=pick_or("IPO_NOTE_AWS_REGION", "ap-south-1"),
         ledger_key=ledger_key,

@@ -42,6 +42,7 @@ class ModelRole(str, Enum):
     ANCHOR_CLASSIFIER = "anchor_classifier"
     NARRATOR = "narrator"
     RISK_BRIEF = "risk_brief"
+    SECOND_READER = "second_reader"
 
 
 class ClassApproval(Frozen):

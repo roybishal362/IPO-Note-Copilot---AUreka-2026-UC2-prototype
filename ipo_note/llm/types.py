@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from ipo_note.records import Frozen
 
@@ -36,8 +37,35 @@ class RiskBrief(Frozen):
     dropped: tuple[str, ...]
 
 
+class ReadingSource(Frozen):
+    value: str
+    doc_id: str
+    page: int
+    quote: str
+
+
+class FieldCheck(Frozen):
+    field: str
+    label: str
+    status: Literal["agree", "differs", "proposed"]
+    code: ReadingSource | None
+    ai: ReadingSource
+
+
+class ReaderReport(Frozen):
+    fields: tuple[FieldCheck, ...]
+    dropped: dict[str, str]
+
+    def count(self, status: str) -> int:
+        return sum(f.status == status for f in self.fields)
+
+
 class AIChecks(Frozen):
     """Bound to the reviewed version, never an input to it."""
 
     fingerprint: str
     risks: RiskBrief | None = None
+    second_reader: ReaderReport | None = None
+
+    def readings(self, status: str) -> list[FieldCheck]:
+        return [f for f in self.second_reader.fields if f.status == status] if self.second_reader else []

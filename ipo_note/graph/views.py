@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Any
 
 from ipo_note.graph import gates
 from ipo_note.ingest.registry import BUILD_CLASS
+from ipo_note.llm.reader import current_report
+from ipo_note.llm.types import AIChecks
 from ipo_note.policy.engine import readings_to_adopt
 from ipo_note.records import ComplianceStatus, DocType
 from ipo_note.settings import LLMMode
@@ -69,6 +71,12 @@ def g1_view(values: Mapping[str, Any], rt: Runtime) -> dict[str, Any]:
         return {**base, "exceptions": [], "decisions_needed": [], "can_complete": False,
                 "complete_blockers": [str(values["blocked"])], "needs_note": False}
     result = rt.result(values)
+    if raw := values.get("ai_checks"):
+        reader = current_report(result, AIChecks.model_validate(raw).second_reader)
+        if reader:
+            differs = [f.model_dump(mode="json") for f in reader.fields if f.status == "differs"]
+            if differs:
+                base["ai_cross_checks"] = differs
     s = result.exception_summary
     c = result.compliance.summary
     needed = [{"test_id": t.test_id, "title": t.title, "clause": t.clause, "reason": t.note or t.blocked_reason}

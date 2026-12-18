@@ -21,10 +21,10 @@ from ipo_note.graph import gates
 from ipo_note.graph.actors import Actor
 from ipo_note.graph.runtime import Runtime, fields_to_json
 from ipo_note.graph.state import Event, RunValues, stamp
-from ipo_note.llm import risks
+from ipo_note.llm import reader, risks
 from ipo_note.llm.checks import checked_call, enabled
 from ipo_note.llm.narrate import figures
-from ipo_note.llm.types import AIChecks
+from ipo_note.llm.types import AIChecks, RiskBrief
 from ipo_note.pipeline import PipelineError, RunResult
 from ipo_note.render.note import AuditStamp
 
@@ -71,7 +71,7 @@ def make_nodes(rt: Runtime) -> dict[str, Node]:
                                                         f"code; {found} parser problem(s) noted")]}
 
     def fill(state: RunValues) -> dict[str, Any]:
-        return {"timeline": [stamp("fill", _at(rt), "No language model is used in this run: every field was read by "
+        return {"timeline": [stamp("fill", _at(rt), "Every field used in the working was read by "
                                                     "code, and fields code could not find are listed as missing")]}
 
     def assemble(state: RunValues) -> dict[str, Any]:
@@ -95,12 +95,40 @@ def make_nodes(rt: Runtime) -> dict[str, Node]:
             event = Event(AuditAction.MODEL_CALL, role, "system", {**detail, "version": version}, role)
             rt.record(state["run_id"], "system", [event], token=f"{role}-{version}")
 
-    def risk_brief(state: RunValues, result: RunResult) -> dict[str, Any]:
-        if not rt.settings.ai_risks or not enabled(rt.settings, rt.profile):
+    def second_read(state: RunValues) -> dict[str, Any]:
+        """Check the public pages once before review. Reuse an unchanged reviewed version on return."""
+        if not rt.settings.ai_second_reader or not enabled(rt.settings, rt.profile) or state.get("blocked"):
             return {}
+        result = rt.result(state)
+        previous = state.get("ai_checks")
+        if previous and previous["fingerprint"] == result.fingerprint and previous.get("second_reader"):
+            return {}
+        try:
+            pages = reader.cited_pages(result, rt.records(state), Path(state["pack_root"]))
+        except Exception as exc:  # the PDF may have changed or gone away since extraction
+            return {"timeline": [stamp("second_read", _at(rt), f"Page check skipped ({type(exc).__name__})")]}
+        report, detail = checked_call(
+            settings=rt.settings, profile=rt.profile, spend_file=rt.root / "spend.jsonl", run_id=state["run_id"],
+            role=ModelRole.SECOND_READER, system=reader.SYSTEM, inputs=reader.page_inputs(pages), key="fields",
+            cap=3000, validate=lambda rows: reader.check_fields(rows, result, pages))
+        if report is not None:
+            detail.update(agree=report.count("agree"), differs=report.count("differs"),
+                          proposed=report.count("proposed"), dropped=len(report.dropped))
+        record_check(state, detail)
+        if report is None:
+            return {"ai_checks": None} if previous else {}
+        checks = AIChecks(fingerprint=result.fingerprint, second_reader=report)
+        summary = (f"AI cross-check of public pages. {report.count('agree')} agree, {report.count('differs')} "
+                   f"differ, {report.count('proposed')} proposed, {len(report.dropped)} dropped. "
+                   "Only the original readings enter the working.")
+        return {"ai_checks": checks.model_dump(mode="json"), "timeline": [stamp("second_read", _at(rt), summary)]}
+
+    def risk_brief(state: RunValues, result: RunResult) -> RiskBrief | None:
+        if not rt.settings.ai_risks or not enabled(rt.settings, rt.profile):
+            return None
         previous = state.get("ai_checks")
         if previous and previous["fingerprint"] == result.fingerprint and previous.get("risks"):
-            return {}
+            return RiskBrief.model_validate(previous["risks"])
         inputs, evidence = risks.risk_inputs(result)
         allowed = set().union(*(figures(i.text) for i in inputs[:len(inputs) - len(evidence)]))
         brief, detail = checked_call(
@@ -110,10 +138,7 @@ def make_nodes(rt: Runtime) -> dict[str, Node]:
         if brief is not None:
             detail.update(accepted=len(brief.bullets), dropped=len(brief.dropped))
         record_check(state, detail)
-        if brief is None:
-            return {}
-        checks = AIChecks(fingerprint=result.fingerprint, risks=brief)
-        return {"ai_checks": checks.model_dump(mode="json")}
+        return brief
 
     def narrate(state: RunValues) -> dict[str, Any]:
         """Draft the summary first, then the optional risk brief from cited facts."""
@@ -130,8 +155,18 @@ def make_nodes(rt: Runtime) -> dict[str, Node]:
                 "figures_checked": outcome.narrative.figures_checked if outcome.narrative else 0,
                 "unsupported_figures": ", ".join(outcome.unsupported)}, f"narrate:{at}")], token=f"narrate-{at}")
         narrative = asdict(outcome.narrative) if outcome.narrative is not None else None
-        return {"narrative": narrative, "timeline": [stamp("narrate", _at(rt), outcome.timeline())],
-                **risk_brief(state, result)}
+        update: dict[str, Any] = {"narrative": narrative, "timeline": [stamp("narrate", _at(rt), outcome.timeline())]}
+        brief = risk_brief(state, result)
+        previous = state.get("ai_checks")
+        report = None
+        if previous and rt.settings.ai_second_reader and enabled(rt.settings, rt.profile):
+            report = reader.current_report(result, AIChecks.model_validate(previous).second_reader)
+        if brief or report:
+            checks = AIChecks(fingerprint=result.fingerprint, risks=brief, second_reader=report)
+            update["ai_checks"] = checks.model_dump(mode="json")
+        elif previous:
+            update["ai_checks"] = None
+        return update
 
     def render(state: RunValues) -> dict[str, Any]:
         run_id = state["run_id"]
@@ -183,7 +218,7 @@ def make_nodes(rt: Runtime) -> dict[str, Node]:
         return update
 
     return {"ingest": ingest, "g0": gate("G0"), "extract": extract, "fill": fill, "assemble": assemble,
-            "g1": gate("G1"), "narrate": narrate, "render": render, "g2": gate("G2")}
+            "second_read": second_read, "g1": gate("G1"), "narrate": narrate, "render": render, "g2": gate("G2")}
 
 
 # ------------------------------------------------------------------------------------------------ the routes

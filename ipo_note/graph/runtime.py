@@ -131,8 +131,8 @@ class Runtime:
         """The result as the note prints it: with the run's checked summary, when it was drafted for these facts."""
         raw = values.get("narrative")
         checked = values.get("ai_checks")
-        return replace(result, narrative=Narrative(**raw) if raw else None,
-                       ai_checks=AIChecks.model_validate(checked) if checked else None)
+        checks = AIChecks.model_validate(checked) if checked and checked["fingerprint"] == result.fingerprint else None
+        return replace(result, narrative=Narrative(**raw) if raw else None, ai_checks=checks)
 
     # ------------------------------------------------------------------------------------------ places
 
