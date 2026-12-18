@@ -54,7 +54,7 @@ python-dateutil==4.0.0
 python-docx==1.2.0
 python-multipart==0.0.34
 python-pptx==1.0.2
-pywin32==312
+pywin32==312; sys_platform == "win32"
 PyYAML==6.0.5
 reportlab==4.5.1
 requests==2.34.2
