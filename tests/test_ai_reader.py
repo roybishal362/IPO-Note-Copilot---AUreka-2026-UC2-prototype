@@ -220,3 +220,25 @@ def test_public_demo_contract_and_heading(tmp_path):
     assert report.count("agree") == 12
     assert report.count("differs") == 0
     assert report.fields[-1].ai.value == "Demo Capital Limited and Sample Securities Limited"
+
+
+def test_strict_reader_request_and_unverified_slot(rig, monkeypatch):
+    """The request fixes field names only. Missing and unsupported values are still dropped independently."""
+    sent = []
+
+    def post(*args, **kwargs):
+        sent.append(kwargs["json"])
+        fields = {k: {"page": "", "quote": "", "value": ""} for k in reader.TERMS}
+        fields["band"] = {"page": "A", "quote": ORIGINAL, "value": "190 to 200"}
+        fields["lot"] = {"page": "A", "quote": ORIGINAL, "value": "12345"}
+        return response("ok", json.dumps({"fields": fields}))
+
+    monkeypatch.setattr(reader, "cited_pages", lambda *_: {"A": PAGE})
+    monkeypatch.setattr(httpx.Client, "post", post)
+    to_g1(rig)
+    fmt = sent[0]["response_format"]["json_schema"]
+    assert fmt["strict"] and fmt["schema"]["properties"]["fields"]["required"] == list(reader.TERMS)
+    report = rig.values()["ai_checks"]["second_reader"]
+    assert len(report["fields"]) == 1 and report["fields"][0]["status"] == "agree"
+    assert len(report["dropped"]) == 11 and report["dropped"]["lot"] == "unsupported value"
+    assert "ai_cross_checks" not in g1_view(rig.values(), rig.rt)

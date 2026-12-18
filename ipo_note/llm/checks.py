@@ -40,13 +40,15 @@ def enabled(settings: Settings, profile: ProfileConfig) -> bool:
 
 def checked_call[T](*, settings: Settings, profile: ProfileConfig, spend_file: Path, run_id: str,
                     role: ModelRole, system: str, inputs: list[ModelInput], key: str, cap: int,
-                    validate: Callable[[list[Any]], T]) -> tuple[T | None, dict[str, object]]:
+                    validate: Callable[[list[Any]], T], schema: dict[str, Any] | None = None
+                    ) -> tuple[T | None, dict[str, object]]:
     """Return the accepted record and scalar audit detail. A refusal makes no provider call."""
     if not inputs or not enabled(settings, profile):
         return None, {}
     gateway = ModelGateway(profile, settings, SpendMeter(spend_file), run_id=run_id)
     try:
-        approval = gateway.approve(role, inputs, instructions=system)
+        instructions = system + ("\n" + json.dumps(schema) if schema else "")
+        approval = gateway.approve(role, inputs, instructions=instructions)
     except ModelCallRefused:
         return None, {}
     detail: dict[str, object] = {"role": role.value, "model_id": approval.model_id, "status": "failed",
@@ -54,7 +56,7 @@ def checked_call[T](*, settings: Settings, profile: ProfileConfig, spend_file: P
     try:
         client = GroqClient(settings.groq_api_key or "", timeout=12.0)
         answer = client.complete(model_id=approval.model_id, system=system, user="\n".join(i.text for i in inputs),
-                                 max_tokens=min(cap, approval.max_tokens))
+                                 max_tokens=min(cap, approval.max_tokens), schema=schema)
         detail.update(input_tokens=answer.input_tokens, output_tokens=answer.output_tokens,
                       reasoning_tokens=answer.reasoning_tokens)
         gateway.record(approval, answer.input_tokens, answer.output_tokens)
@@ -63,6 +65,8 @@ def checked_call[T](*, settings: Settings, profile: ProfileConfig, spend_file: P
         if gateway.canary_hits(answer.text):
             return None, dict(detail, reason="protected value in answer")
         obj = json.loads(answer.text)
+        if schema and isinstance(obj, dict) and isinstance(obj.get(key), dict):
+            obj[key] = [dict(item, field=field) for field, item in obj[key].items() if isinstance(item, dict)]
         if not isinstance(obj, dict) or not isinstance(obj.get(key), list) or not obj[key]:
             return None, dict(detail, reason="missing or empty list")
         checked = validate(obj[key])

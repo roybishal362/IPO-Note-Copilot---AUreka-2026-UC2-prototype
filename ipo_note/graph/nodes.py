@@ -110,7 +110,7 @@ def make_nodes(rt: Runtime) -> dict[str, Node]:
         report, detail = checked_call(
             settings=rt.settings, profile=rt.profile, spend_file=rt.root / "spend.jsonl", run_id=state["run_id"],
             role=ModelRole.SECOND_READER, system=reader.SYSTEM, inputs=reader.page_inputs(pages), key="fields",
-            cap=3000, validate=lambda rows: reader.check_fields(rows, result, pages))
+            cap=3000, schema=reader.SCHEMA, validate=lambda rows: reader.check_fields(rows, result, pages))
         if report is not None:
             detail.update(agree=report.count("agree"), differs=report.count("differs"),
                           proposed=report.count("proposed"), dropped=len(report.dropped))

@@ -7,6 +7,7 @@ logged, never put in an error message and never written to the trail. Errors say
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 import httpx
 
@@ -37,14 +38,18 @@ class GroqClient:
     def __repr__(self) -> str:
         return "GroqClient(key=<hidden>)"
 
-    def complete(self, *, model_id: str, system: str, user: str, max_tokens: int) -> Completion:
-        body = {
+    def complete(self, *, model_id: str, system: str, user: str, max_tokens: int,
+                 schema: dict[str, Any] | None = None) -> Completion:
+        body: dict[str, Any] = {
             "model": model_id,
             "temperature": 0,
             "max_completion_tokens": max_tokens,
             "reasoning_effort": "low",
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         }
+        if schema is not None:
+            body["response_format"] = {"type": "json_schema", "json_schema": {
+                "name": "issue_terms", "strict": True, "schema": schema}}
         headers = {"Authorization": f"Bearer {self._key}", "User-Agent": USER_AGENT}
         try:
             response = self._http.post(URL, json=body, headers=headers)
