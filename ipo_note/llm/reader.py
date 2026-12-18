@@ -188,8 +188,11 @@ def check_fields(rows: list[Any], result: RunResult, pages: dict[str, Page]) -> 
             dropped[key] = "quote not found"
             continue
         value = clean(row.get("value"))
-        if key == "brlms" and normalized(value) in normalized(quote):
-            value = re.sub(r"^Book Running Lead Managers\s+", "", value, flags=re.I)
+        if normalized(value) in normalized(quote):
+            if key == "brlms":
+                value = re.sub(r"^Book Running Lead Managers\s+", "", value, flags=re.I)
+            elif term.kind == "shares":
+                value = re.sub(r"\s+(?:Equity )?Shares$", "", value, flags=re.I)
         ai = ReadingSource(value=value, page=page.number, doc_id=page.doc_id, quote=quote)
         checked = _compare(result, term, ai, pages, key)
         if isinstance(checked, str):

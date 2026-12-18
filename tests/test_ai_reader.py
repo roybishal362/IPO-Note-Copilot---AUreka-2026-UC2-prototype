@@ -220,6 +220,9 @@ def test_public_demo_contract_and_heading(tmp_path):
     assert report.count("agree") == 12
     assert report.count("differs") == 0
     assert report.fields[-1].ai.value == "Demo Capital Limited and Sample Securities Limited"
+    lot = dict(field="lot", page="B", value="36 Equity Shares", quote="Bid Lot 36 Equity Shares")
+    assert reader.check_fields([lot], result, pages).count("agree") == 1
+    assert "lot" in reader.check_fields([{**lot, "quote": "Bid Lot 36"}], result, pages).dropped
 
 
 def test_strict_reader_request_and_unverified_slot(rig, monkeypatch):

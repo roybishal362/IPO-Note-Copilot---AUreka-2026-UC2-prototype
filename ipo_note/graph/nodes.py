@@ -106,7 +106,8 @@ def make_nodes(rt: Runtime) -> dict[str, Node]:
         try:
             pages = reader.cited_pages(result, rt.records(state), Path(state["pack_root"]))
         except Exception as exc:  # the PDF may have changed or gone away since extraction
-            return {"timeline": [stamp("second_read", _at(rt), f"Page check skipped ({type(exc).__name__})")]}
+            return {"ai_checks": None, "timeline": [
+                stamp("second_read", _at(rt), f"Page check skipped ({type(exc).__name__})")]}
         report, detail = checked_call(
             settings=rt.settings, profile=rt.profile, spend_file=rt.root / "spend.jsonl", run_id=state["run_id"],
             role=ModelRole.SECOND_READER, system=reader.SYSTEM, inputs=reader.page_inputs(pages), key="fields",
