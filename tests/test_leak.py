@@ -133,3 +133,19 @@ def test_a_name_found_by_chance_inside_a_hash_does_not_block_but_a_name_in_text_
     for text in ("Exposure to QzX9 group\n", "see qzx9ExposureReport2026AnnexPartOneFinalVersionTwo\n"):
         (git_repo / "notes.md").write_text(text, encoding="utf-8")
         assert [f.kind for f in blocking(scan_worktree(git_repo, scanner))] == ["canary"], text
+
+
+def test_route_source_named_runs_is_code_not_run_data():
+    from ipo_note.guard.leak import LeakScanner
+    scan = LeakScanner([]).scan_path
+    assert not scan("web/src/app/(desk)/runs/[runId]/findings/page.tsx")
+    assert scan("runs/demo/graph/runs/RUN-1/note.docx")
+    assert scan("samples/runs/out.json")
+    assert scan("web/src/app/cache/x.ts")
+
+
+def test_anchored_runs_rule_satisfies_gitignore_check(tmp_path):
+    from ipo_note.guard.leak import check_gitignore
+    rules = [".env", "/runs/", "cache/", "logs/", "profiles/bank/", "*.pdf", "*.xlsx", "*.docx", "*.pptx", "*.csv"]
+    (tmp_path / ".gitignore").write_text("\n".join(rules) + "\n", encoding="utf-8")
+    assert check_gitignore(tmp_path) == []

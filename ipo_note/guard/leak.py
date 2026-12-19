@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 FORBIDDEN_DIRS = ("data/", "private/", "runs/", "cache/", "logs/", "profiles/bank/", ".venv/", "node_modules/")
+ROUTE_SOURCE = "web/src/app/"
 DOCUMENT_TYPES = (".pdf", ".xlsx", ".xlsm", ".docx", ".pptx", ".csv")
 LEGACY_BINARY = (".xls", ".doc", ".ppt", ".msg")
 IMAGE_TYPES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".ico")
@@ -161,7 +162,9 @@ class LeakScanner:
     def scan_path(self, posix: str) -> list[Finding]:
         findings: list[Finding] = []
         lowered = posix.lower()
-        if any(lowered.startswith(d) or f"/{d}" in lowered for d in FORBIDDEN_DIRS):
+        # Next.js route source (web/src/app/.../runs/page.tsx) is code, not run data.
+        route = lowered.startswith(ROUTE_SOURCE)
+        if any(lowered.startswith(d) or (f"/{d}" in lowered and not (route and d == "runs/")) for d in FORBIDDEN_DIRS):
             return [Finding(posix, "forbidden path", "private or generated folder content must never be published")]
         name = PurePosixPath(lowered).name
         if name == ".env" or (name.startswith(".env.") and name != ".env.example"):
@@ -329,4 +332,4 @@ def check_gitignore(repo: Path) -> list[Finding]:
     if not path.is_file():
         return [Finding(".gitignore", "gitignore", "missing")]
     lines = {ln.strip() for ln in path.read_text(encoding="utf-8").splitlines()}
-    return [Finding(".gitignore", "gitignore", f"missing rule {rule!r}") for rule in required if rule not in lines]
+    return [Finding(".gitignore", "gitignore", f"missing rule {rule!r}") for rule in required if rule not in lines and f"/{rule}" not in lines]

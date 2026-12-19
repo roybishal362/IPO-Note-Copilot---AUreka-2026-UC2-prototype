@@ -128,7 +128,7 @@ function summary(e: AuditEntry, readingLabel: (test: string, reading: string) =>
       );
     case "model_call": {
       const status = text(d.status);
-      const head = status === "drafted" ? "Summary drafted" : status === "rejected" ? "Draft rejected" : "Call failed";
+      const head = status === "drafted" ? "Summary drafted" : status === "rejected" ? "Draft rejected" : status === "checked" ? "Response checked" : "Call failed";
       const missing = text(d.unsupported_figures) ? ` · not in the facts: ${text(d.unsupported_figures)}` : "";
       const checked = status === "drafted" ? ` · ${plural(Number(d.figures_checked ?? 0), "figure")} checked` : "";
       return `${head} by ${text(d.model_id)} · ${indian(Number(d.input_tokens ?? 0))} tokens in, ${indian(Number(d.output_tokens ?? 0))} out${checked}${missing}${status === "drafted" ? "" : ` · ${text(d.reason)}`}`;

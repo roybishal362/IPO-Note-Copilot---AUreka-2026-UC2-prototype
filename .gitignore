@@ -6,7 +6,7 @@
 # Private data never lives in this repository (it stays in the private root outside the repo)
 data/
 private/
-runs/
+/runs/
 cache/
 logs/
 profiles/bank/

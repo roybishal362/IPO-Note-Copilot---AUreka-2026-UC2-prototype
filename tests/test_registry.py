@@ -17,7 +17,7 @@ def _pack(tmp_path: Path) -> Path:
     _pdf_from_text(root / "public" / "Issue Information - demo.pdf", NSE_ISSUE_PAGES)
     _pdf_from_text(root / "public" / "Anchor letter.pdf", ANCHOR_PAGES)
     write_pdf(root / "public" / "Demo_Price Band Ad_Paper1_28.10.2026.pdf", [PdfPage(image_only=True)] * 2)
-    write_pdf(root / "public" / "Demo_Price Band Ad_Paper2_28.10.2026.pdf", [PdfPage(image_only=True)] * 2)
+    write_pdf(root / "public" / "Demo_Price Band Ad_Paper2_28.10.2026.pdf", [PdfPage(image_only=True)] * 3)
     write_pdf(root / "public" / "mystery.pdf", [PdfPage(lines=["Minutes of a meeting about canteen menus"])])
     write_xlsx(root / "internal" / "working.xlsx", [("IPO Working", "visible", {"A1": "Issue"}), ("HR", "hidden", {"A1": "x"})])
     write_docx(root / "internal" / "readme notes.docx", ["Read Me", "Classification: Internal"])
